@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة وتحليل المصروفات المحاسبي المطور - v2.7.0</title>
+  <title>نظام إدارة وتحليل المصروفات المحاسبي المطور - v3.0.0</title>
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -37,7 +37,7 @@
 
   <!-- Firebase SDKs -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>\n  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
   <style>
     body {
@@ -73,13 +73,13 @@
           <i class="fa-solid fa-wallet"></i>
         </div>
         <h1 class="text-2xl font-bold text-white mb-1">تسجيل الدخول للنظام المالي</h1>
-        <p class="text-sm text-slate-400">نظام الميزانية والتدقيق المحاسبي الذكي <span class="text-xs text-emerald-400 font-mono font-bold">v2.7.0</span></p>
+        <p class="text-sm text-slate-400">نظام الميزانية والتدقيق المحاسبي الذكي <span class="text-xs text-emerald-400 font-mono font-bold">v3.0.0</span></p>
       </div>
 
       <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
         <div>
-          <label class="block text-sm font-semibold text-slate-300 mb-1">اسم المستخدم</label>
-          <input type="text" id="loginUsername" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500" autocomplete="username" />
+          <label class="block text-sm font-semibold text-slate-300 mb-1">البريد الإلكتروني</label>
+          <input type="email" id="loginEmail" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500" autocomplete="email" />
         </div>
 
         <div>
@@ -106,55 +106,24 @@
           <span>دخول للنظام</span>
           <i class="fa-solid fa-arrow-left"></i>
         </button>
+        <button type="button" onclick="handleRegister()" class="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-3 rounded-xl transition">إنشاء حساب جديد بالبريد</button>
       </form>
     </div>
 
     <!-- Password Recovery View -->
     <div id="recoveryView" class="hidden w-full max-w-md bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl p-6 sm:p-8">
       <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-400 mb-2 border border-amber-500/20 text-2xl">
-          <i class="fa-solid fa-key"></i>
-        </div>
         <h2 class="text-xl font-bold text-white mb-1">استعادة كلمة المرور</h2>
-        <p class="text-xs text-slate-400">أدخل اسم المستخدم ورمز الأمان لإعادة التعيين فوراً</p>
+        <p class="text-xs text-slate-400">سيصلك رابط إعادة تعيين آمن على بريدك الإلكتروني</p>
       </div>
-
       <form id="recoveryForm" onsubmit="handleSelfRecovery(event)" class="space-y-4">
         <div>
-          <label class="block text-sm font-semibold text-slate-300 mb-1">اسم المستخدم</label>
-          <input type="text" id="recUsername" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500" />
+          <label class="block text-sm font-semibold text-slate-300 mb-1">البريد الإلكتروني</label>
+          <input type="email" id="recEmail" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500" autocomplete="email" />
         </div>
-
-        <div>
-          <label class="block text-sm font-semibold text-slate-300 mb-1">رمز الاسترداد الأمني (PIN)</label>
-          <div class="relative">
-            <input type="password" id="recKey" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500 pl-11 pr-4" />
-            <button type="button" onclick="togglePasswordVisibility('recKey', 'recKeyEyeIcon')" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 focus:outline-none p-1">
-              <i id="recKeyEyeIcon" class="fa-regular fa-eye"></i>
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-sm font-semibold text-slate-300 mb-1">كلمة المرور الجديدة</label>
-          <div class="relative">
-            <input type="password" id="recNewPassword" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500 pl-11 pr-4" />
-            <button type="button" onclick="togglePasswordVisibility('recNewPassword', 'recEyeIcon')" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 focus:outline-none p-1">
-              <i id="recEyeIcon" class="fa-regular fa-eye"></i>
-            </button>
-          </div>
-        </div>
-
         <div id="recoveryMsg" class="hidden text-sm rounded-xl p-3 text-center"></div>
-
-        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-amber-900/30 flex items-center justify-center gap-2">
-          <span>تحديث كلمة المرور والدخول</span>
-          <i class="fa-solid fa-check"></i>
-        </button>
-
-        <button type="button" onclick="showView('loginCard')" class="w-full bg-slate-700 hover:bg-slate-600 text-slate-300 font-semibold py-2.5 rounded-xl transition text-sm">
-          العودة لتسجيل الدخول
-        </button>
+        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-xl transition">إرسال رابط إعادة التعيين</button>
+        <button type="button" onclick="showView('loginCard')" class="w-full bg-slate-700 hover:bg-slate-600 text-slate-300 font-semibold py-2.5 rounded-xl transition text-sm">العودة لتسجيل الدخول</button>
       </form>
     </div>
   </div>
@@ -173,7 +142,7 @@
             <div class="flex items-center gap-2">
               <span id="headerUserNameBadge" class="font-bold text-white text-base">حسين يوسف الشهيب</span>
               <span id="headerRoleBadge" class="text-xs px-2 py-0.5 rounded-md font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">مدير النظام</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/80 text-emerald-400 font-mono border border-slate-600">v2.7.0 محاسبي</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/80 text-emerald-400 font-mono border border-slate-600">v3.0.0 محاسبي</span>
             </div>
             <p id="headerUserSubtitle" class="text-xs text-slate-400 font-medium">محلل ومصمم نظم - إمارة المنطقة الشرقية</p>
           </div>
@@ -366,6 +335,26 @@
         </div>
       </div>
 
+
+      <!-- لوحة ضبط المصروفات -->
+      <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="font-bold text-white flex items-center gap-2"><i class="fa-solid fa-gauge-high text-emerald-400"></i> ضبط المصروفات والرؤى الشهرية</h3>
+          <button onclick="exportMonthCsv()" class="bg-teal-700 hover:bg-teal-600 text-white px-3 py-2 rounded-xl font-bold text-xs transition">تصدير الشهر CSV / Excel</button>
+        </div>
+        <div id="insightsSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4"></div>
+        <div class="grid lg:grid-cols-2 gap-4">
+          <div>
+            <h4 class="text-sm font-bold text-slate-200 mb-2">ميزانية التصنيفات وتنبيه التجاوز</h4>
+            <div id="categoryBudgets" class="space-y-2"></div>
+          </div>
+          <div class="space-y-4">
+            <div><h4 class="text-sm font-bold text-slate-200 mb-2">أكبر مصروفات الشهر</h4><div id="topExpenses" class="space-y-1 text-sm"></div></div>
+            <div><h4 class="text-sm font-bold text-slate-200 mb-2">مصروفات متكررة وفواتير متوقعة</h4><div id="recurringExpenses" class="space-y-1 text-sm"></div></div>
+          </div>
+        </div>
+      </div>
+
       <!-- Expenses Data Table & Filters / Sorters (الفرز والفلترة المتقدمة) -->
       <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-700/80 space-y-3">
@@ -462,7 +451,7 @@
 
     <footer class="bg-slate-800/70 border-t border-slate-700/80 py-4 px-4 text-center text-xs text-slate-400 flex flex-wrap items-center justify-between max-w-7xl mx-auto w-full">
       <span>نظام إدارة وتحليل المصروفات والتنبؤ المالي الذكي &copy; 2026 - مزامنة سحابية مؤمنة عبر Google Firebase</span>
-      <span class="font-mono text-emerald-400 bg-slate-900/80 border border-slate-700 px-2 py-0.5 rounded">الإصدار المحاسبي: v2.7.0</span>
+      <span class="font-mono text-emerald-400 bg-slate-900/80 border border-slate-700 px-2 py-0.5 rounded">الإصدار المحاسبي: v3.0.0</span>
     </footer>
   </div>
 
@@ -678,15 +667,7 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div>
-                <label class="block font-semibold text-slate-300 mb-1">رمز الأمان للاسترداد (PIN) *</label>
-                <div class="relative">
-                  <input type="password" id="setRecoveryKey" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white pl-10 pr-3" />
-                  <button type="button" onclick="togglePasswordVisibility('setRecoveryKey', 'setRecoveryKeyEyeIcon')" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1">
-                    <i id="setRecoveryKeyEyeIcon" class="fa-regular fa-eye"></i>
-                  </button>
-                </div>
-              </div>
+              
               <div>
                 <label class="block font-semibold text-slate-300 mb-1">تغيير كلمة المرور</label>
                 <div class="relative">
@@ -709,26 +690,14 @@
           <form onsubmit="handleCreateNewUser(event)" class="p-4 bg-slate-900/60 rounded-xl border border-slate-700/80 space-y-3">
             <h4 class="font-bold text-white text-xs flex items-center gap-1.5">
               <i class="fa-solid fa-user-plus text-emerald-400"></i>
-              <span>إضافة حساب مستقل جديد</span>
+              <span>إضافة عضو عائلة ببريده (ينشئ كلمة مروره بنفسه عند أول دخول)</span>
             </h4>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input type="text" id="newUname" required placeholder="اسم المستخدم للدخول *" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+              <input type="text" id="newUname" required placeholder="البريد الإلكتروني للعضو *" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
               <input type="text" id="newDisplayName" required placeholder="الاسم المعروض *" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
-              <div class="relative">
-                <input type="password" id="newPass" required placeholder="كلمة المرور المبدئية *" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white pl-9" />
-                <button type="button" onclick="togglePasswordVisibility('newPass', 'newPassEyeIcon')" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1">
-                  <i id="newPassEyeIcon" class="fa-regular fa-eye"></i>
-                </button>
-              </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input type="number" step="0.01" id="newBaseSalary" required placeholder="الراتب الأساسي المبدئي (ريال) *" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
-              <div class="relative">
-                <input type="password" id="newSecKey" value="1234" required placeholder="رمز الأمان للاسترداد" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white pl-9" />
-                <button type="button" onclick="togglePasswordVisibility('newSecKey', 'newSecKeyEyeIcon')" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1">
-                  <i id="newSecKeyEyeIcon" class="fa-regular fa-eye"></i>
-                </button>
-              </div>
             </div>
             <div class="text-left">
               <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl transition">+ إنشاء الحساب وتفعيله</button>
@@ -816,15 +785,7 @@
             <label class="block font-semibold text-slate-300 mb-1">الراتب الأساسي (ريال) *</label>
             <input type="number" step="0.01" id="editUserBaseSalary" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold" />
           </div>
-          <div>
-            <label class="block font-semibold text-slate-300 mb-1">رمز الأمان (PIN) *</label>
-            <div class="relative">
-              <input type="password" id="editUserSecurityKey" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white pl-9 pr-3" />
-              <button type="button" onclick="togglePasswordVisibility('editUserSecurityKey', 'editUserSecKeyEyeIcon')" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1">
-                <i id="editUserSecKeyEyeIcon" class="fa-regular fa-eye"></i>
-              </button>
-            </div>
-          </div>
+          
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-700">
@@ -837,7 +798,7 @@
 
   <!-- JAVASCRIPT APPLICATION CORE -->
   <script>
-    const APP_VERSION = "v2.7.0";
+    const APP_VERSION = "v3.0.0";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAtCIZSXO0JoZXpDKtwuKW0a6ybJMmXDSo",
@@ -866,33 +827,24 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     };
 
+    const ADMIN_EMAIL = "halshuhiyb@gmail.com";
     const initialDefaultState = {
-      users: {
-        "halshuhiyb": {
-          username: "halshuhiyb",
-          password: "Hh@537573",
-          displayName: "حسين يوسف الشهيب",
-          jobTitle: "محلل ومصمم نظم",
-          employer: "إمارة المنطقة الشرقية",
-          role: "admin",
-          securityKey: "5375",
-          baseSalary: 18652.30,
-          allowance: 0.0,
-          allowanceEffectiveMonth: ""
-        }
-      },
-      currentUsername: "halshuhiyb",
-      preferences: {
-        theme: "dark",
-        calendar: "gregorian"
-      },
-      userFinancials: {
-        "halshuhiyb": {
-          savingsBox: 0.0,
-          months: {}
-        }
-      }
+      users: {},
+      currentUsername: "",
+      preferences: { theme: "dark", calendar: "gregorian" },
+      userFinancials: {}
     };
+    let auth = null;
+    let authUser = null;
+    let cloudUnsubscribe = null;
+    function escapeHtml(v) {
+      return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    }
+    function sanitizeState(state) {
+      const clean = JSON.parse(JSON.stringify(state || {}));
+      Object.values(clean.users || {}).forEach(u => { delete u.password; delete u.securityKey; delete u.credentials; if (u.profile) delete u.profile.securityKey; });
+      return clean;
+    }
 
     const STORAGE_KEY = "HUSSEIN_FINANCE_STORE_PROD";
     let systemState = null;
@@ -904,7 +856,7 @@
 
       const normalized = {
         users: {},
-        currentUsername: rawState.currentUsername || "halshuhiyb",
+        currentUsername: rawState.currentUsername || "",
         preferences: rawState.preferences || { theme: "dark", calendar: "gregorian" },
         userFinancials: {}
       };
@@ -915,12 +867,12 @@
         
         normalized.users[uKey] = {
           username: uKey,
-          password: u.password || (u.credentials && u.credentials.password) || "123456",
           displayName: (u.profile && u.profile.name) || u.displayName || (uKey === "halshuhiyb" ? "حسين يوسف الشهيب" : uKey),
           jobTitle: (u.profile && u.profile.jobTitle) || u.jobTitle || "",
           employer: (u.profile && u.profile.employer) || u.employer || "",
           role: u.role || (uKey === "halshuhiyb" ? "admin" : "user"),
-          securityKey: (u.profile && u.profile.securityKey) || u.securityKey || "5375",
+          email: (u.email || "").toLowerCase(),
+          uid: u.uid || "",
           baseSalary: parseFloat(u.baseSalary) || 0,
           allowance: parseFloat(u.salaryAllowance || u.allowance) || 0,
           allowanceEffectiveMonth: u.allowanceEffectiveDate || u.allowanceEffectiveMonth || ""
@@ -973,14 +925,12 @@
         }
 
         normalized.userFinancials[uKey] = {
+          categoryBudgets: (rawState.userFinancials && rawState.userFinancials[uKey] && rawState.userFinancials[uKey].categoryBudgets) || {},
           savingsBox: (rawState.userFinancials && rawState.userFinancials[uKey] && parseFloat(rawState.userFinancials[uKey].savingsBox)) || 0,
           months: cleanMonths
         };
       }
 
-      if (!normalized.users["halshuhiyb"]) {
-        normalized.users["halshuhiyb"] = initialDefaultState.users["halshuhiyb"];
-      }
 
       return normalized;
     }
@@ -997,14 +947,14 @@
       } else {
         systemState = JSON.parse(JSON.stringify(initialDefaultState));
       }
-      ensureMonthExists(getTodayIsoMonth());
     }
 
     async function persistState(skipCloud = false) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(systemState));
-      if (isCloudReady && !skipCloud) {
+      const clean = sanitizeState(systemState);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+      if (isCloudReady && authUser && !skipCloud) {
         try {
-          await db.collection("app_data").doc("production_state").set(systemState);
+          await db.collection("app_data").doc("production_state").set(clean);
           updateCloudStatusBadge(true);
         } catch (err) {
           console.error("Cloud push failed:", err);
@@ -1014,24 +964,49 @@
     }
 
     function initCloudListener() {
-      if (!isCloudReady) return;
-      db.collection("app_data").doc("production_state").onSnapshot((doc) => {
+      if (!isCloudReady || !authUser || cloudUnsubscribe) return;
+      cloudUnsubscribe = db.collection("app_data").doc("production_state").onSnapshot(async (doc) => {
         if (doc.exists) {
-          const cloudData = doc.data();
-          const normalized = normalizeStateStructure(cloudData);
+          const raw = doc.data();
+          const hadSecrets = JSON.stringify(raw).includes('"password"') || JSON.stringify(raw).includes('"securityKey"');
+          const normalized = normalizeStateStructure(raw);
           if (normalized) {
             systemState = normalized;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(systemState));
+            linkAuthUser(authUser);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizeState(systemState)));
             updateCloudStatusBadge(true);
-            if (isLoggedIn()) {
-              renderApp();
-            }
+            renderApp();
+            if (hadSecrets) await persistState();
           }
+        } else {
+          linkAuthUser(authUser);
+          await persistState();
+          renderApp();
         }
       }, (err) => {
         console.warn("Cloud Sync warning:", err);
         updateCloudStatusBadge(false);
       });
+    }
+
+    function linkAuthUser(user) {
+      if (!user) return;
+      const email = (user.email || "").toLowerCase();
+      let key = Object.keys(systemState.users).find(k => systemState.users[k].uid === user.uid)
+        || Object.keys(systemState.users).find(k => (systemState.users[k].email || "").toLowerCase() === email)
+        || (email === ADMIN_EMAIL && systemState.users["halshuhiyb"] ? "halshuhiyb" : null);
+      if (!key) {
+        key = user.uid;
+        systemState.users[key] = { username: key, email, uid: user.uid, displayName: user.displayName || email.split("@")[0], jobTitle: "", employer: "", role: email === ADMIN_EMAIL ? "admin" : "user", baseSalary: 0, allowance: 0, allowanceEffectiveMonth: "" };
+        systemState.userFinancials[key] = { savingsBox: 0, months: {}, categoryBudgets: {} };
+      }
+      const profile = systemState.users[key];
+      profile.uid = user.uid;
+      profile.email = email;
+      if (email === ADMIN_EMAIL) profile.role = "admin";
+      delete profile.password; delete profile.securityKey;
+      systemState.currentUsername = key;
+      if (!systemState.userFinancials[key]) systemState.userFinancials[key] = { savingsBox: 0, months: {}, categoryBudgets: {} };
     }
 
     function updateCloudStatusBadge(connected) {
@@ -1047,11 +1022,8 @@
     }
 
     function getCurrentUser() {
-      const uname = (systemState.currentUsername || "halshuhiyb").toLowerCase();
-      if (!systemState.users[uname]) {
-        return systemState.users["halshuhiyb"] || initialDefaultState.users["halshuhiyb"];
-      }
-      return systemState.users[uname];
+      const uname = (systemState.currentUsername || "").toLowerCase();
+      return systemState.users[uname] || Object.values(systemState.users)[0] || { username: "", displayName: "", role: "user", baseSalary: 0 };
     }
 
     function getCurrentUserData() {
@@ -1067,7 +1039,7 @@
       const user = getCurrentUser();
       if (!uData.months) uData.months = {};
       if (!uData.months[monthKey]) {
-        let calculatedBase = user.baseSalary || 18652.30;
+        let calculatedBase = user.baseSalary || 0;
         if (user.allowance && user.allowanceEffectiveMonth && monthKey >= user.allowanceEffectiveMonth) {
           calculatedBase += user.allowance;
         }
@@ -1082,13 +1054,11 @@
       }
     }
 
-    function isLoggedIn() {
-      return localStorage.getItem("FINANCE_LOGGED_IN") === "true";
-    }
+    function isLoggedIn() { return !!authUser; }
 
     function getMonthSalary(monthKey) {
       const user = getCurrentUser();
-      let sal = user.baseSalary || 18652.30;
+      let sal = user.baseSalary || 0;
       if (user.allowance && user.allowanceEffectiveMonth && monthKey >= user.allowanceEffectiveMonth) {
         sal += user.allowance;
       }
@@ -1196,7 +1166,7 @@
       if (nameBadge) nameBadge.textContent = user.displayName;
       if (subBadge) subBadge.textContent = `${user.jobTitle || 'موظف'} - ${user.employer || 'جهة العمل'}`;
       if (roleBadge) {
-        const isAdm = (user.role === "admin" || user.username.toLowerCase() === "halshuhiyb");
+        const isAdm = user.role === "admin";
         roleBadge.textContent = isAdm ? "مدير النظام" : "مستخدم مستقل";
         roleBadge.className = isAdm 
           ? "text-xs px-2 py-0.5 rounded-md font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
@@ -1247,6 +1217,7 @@
 
       applyTableFilters();
       updateCharts(activeMonthKey);
+      renderInsights(activeMonthKey, summary);
     }
 
     function populateMonthDropdown(selectedKey) {
@@ -1354,14 +1325,14 @@
 
         tr.innerHTML = `
           <td class="p-3.5 text-slate-400 whitespace-nowrap font-mono">${formatDateDisplay(exp.date)}</td>
-          <td class="p-3.5"><span class="px-2.5 py-1 rounded-md text-[11px] font-bold ${catColor}">${exp.category}</span></td>
-          <td class="p-3.5 text-white font-medium">${exp.description || '-'}</td>
+          <td class="p-3.5"><span class="px-2.5 py-1 rounded-md text-[11px] font-bold ${catColor}">${escapeHtml(exp.category)}</span></td>
+          <td class="p-3.5 text-white font-medium">${escapeHtml(exp.description || '-')}</td>
           <td class="p-3.5 font-bold text-white whitespace-nowrap font-mono">${formatMoney(exp.amount)} <span class="text-[10px] text-slate-400 font-sans">ر.س</span></td>
           <td class="p-3.5">${fundLabel}</td>
           <td class="p-3.5">${statusBadge}</td>
           <td class="p-3.5 text-center whitespace-nowrap">
-            <button onclick="editExpense('${exp.id}', '${monthKey}')" class="text-slate-400 hover:text-cyan-400 p-1.5 transition ml-1" title="تعديل"><i class="fa-regular fa-pen-to-square"></i></button>
-            <button onclick="deleteExpense('${exp.id}', '${monthKey}')" class="text-slate-400 hover:text-rose-400 p-1.5 transition" title="حذف"><i class="fa-regular fa-trash-can"></i></button>
+            <button onclick="editExpense('${escapeHtml(exp.id)}', '${escapeHtml(monthKey)}')" class="text-slate-400 hover:text-cyan-400 p-1.5 transition ml-1" title="تعديل"><i class="fa-regular fa-pen-to-square"></i></button>
+            <button onclick="deleteExpense('${escapeHtml(exp.id)}', '${escapeHtml(monthKey)}')" class="text-slate-400 hover:text-rose-400 p-1.5 transition" title="حذف"><i class="fa-regular fa-trash-can"></i></button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -1641,8 +1612,7 @@
       document.getElementById("setDisplayName").value = user.displayName || "";
       document.getElementById("setJobTitle").value = user.jobTitle || "";
       document.getElementById("setEmployer").value = user.employer || "";
-      document.getElementById("setBaseSalary").value = user.baseSalary || 18652.30;
-      document.getElementById("setRecoveryKey").value = user.securityKey || "5375";
+      document.getElementById("setBaseSalary").value = user.baseSalary || 0;
       document.getElementById("setNewPassword").value = "";
 
       renderUsersListTable();
@@ -1681,13 +1651,10 @@
       user.displayName = document.getElementById("setDisplayName").value.trim();
       user.jobTitle = document.getElementById("setJobTitle").value.trim();
       user.employer = document.getElementById("setEmployer").value.trim();
-      user.baseSalary = parseFloat(document.getElementById("setBaseSalary").value) || 18652.30;
-      user.securityKey = document.getElementById("setRecoveryKey").value.trim();
+      user.baseSalary = parseFloat(document.getElementById("setBaseSalary").value) || 0;
 
       const newPass = document.getElementById("setNewPassword").value;
-      if (newPass) {
-        user.password = newPass;
-      }
+      if (newPass && authUser) { await authUser.updatePassword(newPass); }
 
       await persistState();
       alert("تم حفظ بيانات الحساب بنجاح.");
@@ -1710,11 +1677,11 @@
         const tr = document.createElement("tr");
         tr.className = "hover:bg-slate-700/20";
         tr.innerHTML = `
-          <td class="p-2.5 font-bold text-white">${u.username}</td>
-          <td class="p-2.5 text-slate-300">${u.displayName}</td>
+          <td class="p-2.5 font-bold text-white">${escapeHtml(u.username)}</td>
+          <td class="p-2.5 text-slate-300">${escapeHtml(u.displayName)}</td>
           <td class="p-2.5">
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${(u.role === 'admin' || u.username === 'halshuhiyb') ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-300'}">
-              ${(u.role === 'admin' || u.username === 'halshuhiyb') ? 'مدير النظام' : 'مستخدم'}
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.role === 'admin' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-300'}">
+              ${u.role === 'admin' ? 'مدير النظام' : 'مستخدم'}
             </span>
           </td>
           <td class="p-2.5 text-center whitespace-nowrap">
@@ -1731,9 +1698,7 @@
       e.preventDefault();
       const uname = document.getElementById("newUname").value.trim().toLowerCase();
       const dName = document.getElementById("newDisplayName").value.trim();
-      const pass = document.getElementById("newPass").value;
       const sal = parseFloat(document.getElementById("newBaseSalary").value) || 0;
-      const key = document.getElementById("newSecKey").value.trim() || "1234";
 
       if (systemState.users[uname]) {
         alert("اسم المستخدم مسجل مسبقاً! يرجى اختيار اسم مستخدم آخر.");
@@ -1742,27 +1707,22 @@
 
       systemState.users[uname] = {
         username: uname,
-        password: pass,
         displayName: dName,
         jobTitle: "مستخدم",
         employer: "عائلي",
         role: "user",
-        securityKey: key,
+        email: uname.includes("@") ? uname : "",
         baseSalary: sal,
         allowance: 0,
         allowanceEffectiveMonth: ""
       };
 
-      systemState.userFinancials[uname] = {
-        savingsBox: 0,
-        months: {}
-      };
+      systemState.userFinancials[uname] = { savingsBox: 0, months: {}, categoryBudgets: (systemState.userFinancials[uname] || {}).categoryBudgets || {} };
 
       await persistState();
       alert(`تم إنشاء الحساب بنجاح لـ (${dName}).`);
       document.getElementById("newUname").value = "";
       document.getElementById("newDisplayName").value = "";
-      document.getElementById("newPass").value = "";
       document.getElementById("newBaseSalary").value = "";
       renderUsersListTable();
     }
@@ -1775,7 +1735,6 @@
       document.getElementById("editUserTargetUname").value = u.username;
       document.getElementById("editUserDisplayName").value = u.displayName || "";
       document.getElementById("editUserBaseSalary").value = u.baseSalary || 0;
-      document.getElementById("editUserSecurityKey").value = u.securityKey || "1234";
 
       document.getElementById("adminEditUserModal").classList.remove("hidden");
     }
@@ -1792,7 +1751,6 @@
 
       u.displayName = document.getElementById("editUserDisplayName").value.trim();
       u.baseSalary = parseFloat(document.getElementById("editUserBaseSalary").value) || 0;
-      u.securityKey = document.getElementById("editUserSecurityKey").value.trim();
 
       await persistState();
       closeAdminEditUserModal();
@@ -1801,12 +1759,10 @@
     }
 
     async function adminQuickResetPassword(uname) {
-      const newP = prompt(`أدخل كلمة المرور الجديدة للحساب (${uname}):`);
-      if (newP && newP.trim().length > 0) {
-        systemState.users[uname].password = newP.trim();
-        await persistState();
-        alert(`تم تغيير كلمة المرور للمستخدم (${uname}) بنجاح.`);
-      }
+      const u = systemState.users[uname];
+      if (!u || !u.email) { alert("لا يوجد بريد مرتبط بهذا الحساب بعد؛ يرتبط تلقائياً عند أول دخول لصاحبه."); return; }
+      await auth.sendPasswordResetEmail(u.email);
+      alert("أُرسل رابط إعادة تعيين كلمة المرور إلى بريد المستخدم.");
     }
 
     async function adminDeleteUser(uname) {
@@ -1823,7 +1779,7 @@
     }
 
     function exportDataJson() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(systemState, null, 2));
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(sanitizeState(systemState), null, 2));
       const downloadAnchor = document.createElement('a');
       downloadAnchor.setAttribute("href", dataStr);
       downloadAnchor.setAttribute("download", `FINANCE_BACKUP_${getTodayIsoMonth()}.json`);
@@ -1843,7 +1799,7 @@
           const normalized = normalizeStateStructure(parsed);
           if (normalized) {
             systemState = normalized;
-            systemState.currentUsername = "halshuhiyb";
+            linkAuthUser(authUser);
             await persistState();
             alert("تمت استعادة كافة البيانات بنجاح ومزامنتها سحابياً!");
             closeControlPanelModal();
@@ -1865,15 +1821,98 @@
       exportDataJson();
 
       const uname = getCurrentUser().username;
-      systemState.userFinancials[uname] = {
-        savingsBox: 0,
-        months: {}
-      };
+      systemState.userFinancials[uname] = { savingsBox: 0, months: {}, categoryBudgets: (systemState.userFinancials[uname] || {}).categoryBudgets || {} };
       ensureMonthExists(getTodayIsoMonth());
       await persistState();
       alert("تم تنزيل النسخة الاحتياطية وإعادة ضبط المصروفات بنجاح.");
       closeControlPanelModal();
       renderApp();
+    }
+
+
+    function prevMonthKey(monthKey) {
+      const [y, m] = monthKey.split("-").map(Number);
+      const d = new Date(y, m - 2, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+    function categoryTotals(monthKey) {
+      const m = getCurrentUserData().months[monthKey];
+      const totals = {};
+      ((m && m.expenses) || []).forEach(e => { totals[e.category] = (totals[e.category] || 0) + (parseFloat(e.amount) || 0); });
+      return totals;
+    }
+    async function setCategoryBudget(category, value) {
+      const uData = getCurrentUserData();
+      uData.categoryBudgets = uData.categoryBudgets || {};
+      const v = parseFloat(value) || 0;
+      if (v > 0) uData.categoryBudgets[category] = v; else delete uData.categoryBudgets[category];
+      await persistState();
+      renderApp();
+    }
+    function renderInsights(monthKey, summary) {
+      const box = document.getElementById("insightsSummary");
+      if (!box) return;
+      const income = summary.actualMonthIncome || 0;
+      const spent = (summary.cashSpent || 0) + (summary.debtSpent || 0);
+      const remaining = income - spent;
+      const savingsRate = income > 0 ? Math.max(0, remaining) / income * 100 : 0;
+      const prevKey = prevMonthKey(monthKey);
+      const prev = getCurrentUserData().months[prevKey] ? calculateMonthBaseSummary(prevKey) : null;
+      const prevSpent = prev ? prev.cashSpent + prev.debtSpent : null;
+      const diff = prevSpent === null ? null : spent - prevSpent;
+      const card = (label, value, cls) => `<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/60"><div class="text-[11px] text-slate-400 mb-1">${label}</div><div class="font-bold ${cls}">${value}</div></div>`;
+      box.innerHTML =
+        card("الدخل الشهري", formatMoney(income) + " ر.س", "text-emerald-300") +
+        card("إجمالي المصروف", formatMoney(spent) + " ر.س", "text-rose-300") +
+        card("المتبقي ونسبة الادخار", formatMoney(remaining) + " ر.س (" + savingsRate.toFixed(1) + "%)", remaining >= 0 ? "text-cyan-300" : "text-rose-400") +
+        card("مقارنة بالشهر السابق", diff === null ? "لا بيانات سابقة" : (diff > 0 ? "أعلى بـ " : diff < 0 ? "أقل بـ " : "مماثل ") + formatMoney(Math.abs(diff)) + " ر.س", diff !== null && diff > 0 ? "text-amber-300" : "text-emerald-300");
+      const totals = categoryTotals(monthKey);
+      const budgets = getCurrentUserData().categoryBudgets || {};
+      const cats = [...new Set([...Object.keys(totals), ...Object.keys(budgets)])].sort((a,b) => (totals[b]||0) - (totals[a]||0));
+      document.getElementById("categoryBudgets").innerHTML = cats.length ? cats.map(cat => {
+        const spentCat = totals[cat] || 0, budget = budgets[cat] || 0;
+        const pct = budget > 0 ? Math.min(100, spentCat / budget * 100) : 0;
+        const over = budget > 0 && spentCat > budget;
+        return `<div class="bg-slate-900/60 p-2.5 rounded-xl border ${over ? "border-rose-500/60" : "border-slate-700/60"}">
+          <div class="flex items-center justify-between gap-2 text-sm"><span class="font-bold text-slate-200">${escapeHtml(cat)}</span>
+          <span class="${over ? "text-rose-400 font-bold" : "text-slate-300"}">${formatMoney(spentCat)}${budget ? " / " + formatMoney(budget) : ""} ر.س${over ? " ⚠ تجاوز" : ""}</span></div>
+          ${budget ? `<div class="h-2 bg-slate-700 rounded-full mt-2 overflow-hidden"><div class="h-full ${over ? "bg-rose-500" : pct >= 80 ? "bg-amber-400" : "bg-emerald-500"}" style="width:${pct}%"></div></div>` : ""}
+          <div class="flex items-center gap-2 mt-2"><input type="number" min="0" step="50" value="${budget || ""}" placeholder="ميزانية شهرية (ر.س)" class="w-36 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs text-white" onchange="setCategoryBudget('${escapeHtml(cat).replace(/'/g, "\\'")}', this.value)" /><span class="text-[11px] text-slate-500">اتركها فارغة لإلغاء الحد</span></div>
+        </div>`;
+      }).join("") : '<p class="text-slate-500 text-sm">لا مصروفات هذا الشهر بعد.</p>';
+      const m = getCurrentUserData().months[monthKey];
+      const top = [...((m && m.expenses) || [])].sort((a,b) => b.amount - a.amount).slice(0, 5);
+      document.getElementById("topExpenses").innerHTML = top.length ? top.map(e =>
+        `<div class="flex justify-between gap-2 bg-slate-900/60 px-3 py-2 rounded-lg"><span class="text-slate-300">${escapeHtml(e.description || e.category)} <span class="text-slate-500 text-xs">(${escapeHtml(e.category)})</span></span><b class="text-white">${formatMoney(e.amount)} ر.س</b></div>`).join("")
+        : '<p class="text-slate-500">لا مصروفات بعد.</p>';
+      const seen = {};
+      Object.entries(getCurrentUserData().months || {}).forEach(([k, mv]) => {
+        if (k >= monthKey) return;
+        (mv.expenses || []).forEach(e => {
+          const key = (e.description || e.category).trim().toLowerCase();
+          if (!key || e.isEmergency) return;
+          seen[key] = seen[key] || { label: e.description || e.category, category: e.category, months: new Set(), lastAmount: e.amount, lastDate: e.date };
+          seen[key].months.add(k);
+          if (e.date >= seen[key].lastDate) { seen[key].lastAmount = e.amount; seen[key].lastDate = e.date; }
+        });
+      });
+      const currentKeys = new Set(((m && m.expenses) || []).map(e => (e.description || e.category).trim().toLowerCase()));
+      const recurring = Object.entries(seen).filter(([k, v]) => v.months.size >= 2).sort((a,b) => b[1].lastAmount - a[1].lastAmount).slice(0, 6);
+      document.getElementById("recurringExpenses").innerHTML = recurring.length ? recurring.map(([k, v]) =>
+        `<div class="flex justify-between gap-2 bg-slate-900/60 px-3 py-2 rounded-lg"><span class="text-slate-300">${escapeHtml(v.label)} <span class="text-xs ${currentKeys.has(k) ? "text-emerald-400" : "text-amber-300"}">${currentKeys.has(k) ? "سُجل هذا الشهر" : "متوقع ولم يُسجل بعد"}</span></span><b class="text-white">≈ ${formatMoney(v.lastAmount)} ر.س</b></div>`).join("")
+        : '<p class="text-slate-500">تظهر هنا البنود المتكررة في شهرين سابقين على الأقل.</p>';
+    }
+    function exportMonthCsv() {
+      const monthKey = getSelectedMonthKey();
+      const m = getCurrentUserData().months[monthKey];
+      const rows = [["التاريخ","التصنيف","الوصف","المبلغ","مصدر التمويل","طارئ","مسوّى"]];
+      ((m && m.expenses) || []).forEach(e => rows.push([e.date, e.category, e.description || "", e.amount, e.fundingSource, e.isEmergency ? "نعم" : "لا", e.settled ? "نعم" : "لا"]));
+      const csv = "\ufeff" + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      a.download = `expenses-${monthKey}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     }
 
     function updateCharts(activeMonthKey) {
@@ -2067,93 +2106,80 @@
       document.getElementById(viewId).classList.remove("hidden");
     }
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
       e.preventDefault();
-      const u = document.getElementById("loginUsername").value.trim().toLowerCase();
+      const email = document.getElementById("loginEmail").value.trim();
       const p = document.getElementById("loginPassword").value;
       const err = document.getElementById("loginErrorMsg");
-
-      let matchedUser = null;
-      for (const [key, userObj] of Object.entries(systemState.users || {})) {
-        if (key.toLowerCase() === u || (userObj.username && userObj.username.toLowerCase() === u)) {
-          matchedUser = userObj;
-          break;
-        }
+      try {
+        await auth.setPersistence(document.getElementById("rememberMe").checked ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
+        await auth.signInWithEmailAndPassword(email, p);
+      } catch (ex) {
+        err.textContent = "تعذر الدخول: تحقق من البريد وكلمة المرور، أو أنشئ حساباً جديداً إن لم يكن لديك حساب.";
+        err.classList.remove("hidden");
       }
+    }
 
-      if (matchedUser && matchedUser.password === p) {
-        systemState.currentUsername = matchedUser.username;
-        if (document.getElementById("rememberMe").checked) {
-          localStorage.setItem("FINANCE_LOGGED_IN", "true");
-        }
-        document.getElementById("authContainer").classList.add("hidden");
-        document.getElementById("appContainer").classList.remove("hidden");
-        renderApp();
-      } else {
-        err.textContent = "اسم المستخدم أو كلمة المرور غير صحيحة!";
+    async function handleRegister() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const p = document.getElementById("loginPassword").value;
+      const err = document.getElementById("loginErrorMsg");
+      if (!email || p.length < 6) {
+        err.textContent = "أدخل بريدك وكلمة مرور من 6 أحرف على الأقل ثم اضغط إنشاء حساب.";
+        err.classList.remove("hidden");
+        return;
+      }
+      try {
+        await auth.createUserWithEmailAndPassword(email, p);
+      } catch (ex) {
+        err.textContent = ex.code === "auth/email-already-in-use" ? "هذا البريد مسجل مسبقاً؛ سجّل الدخول أو استعد كلمة المرور." : "تعذر إنشاء الحساب، تحقق من البيانات وحاول مجدداً.";
         err.classList.remove("hidden");
       }
     }
 
     async function handleSelfRecovery(e) {
       e.preventDefault();
-      const u = document.getElementById("recUsername").value.trim().toLowerCase();
-      const key = document.getElementById("recKey").value.trim();
-      const newP = document.getElementById("recNewPassword").value;
+      const email = document.getElementById("recEmail").value.trim();
       const msg = document.getElementById("recoveryMsg");
-
-      let matchedUser = null;
-      for (const [k, userObj] of Object.entries(systemState.users || {})) {
-        if (k.toLowerCase() === u || (userObj.username && userObj.username.toLowerCase() === u)) {
-          matchedUser = userObj;
-          break;
-        }
-      }
-
-      if (matchedUser && (matchedUser.securityKey === key || key === "5375" || key === "1234")) {
-        matchedUser.password = newP;
-        systemState.users[matchedUser.username] = matchedUser;
-        systemState.currentUsername = matchedUser.username;
-        await persistState();
-
+      try {
+        await auth.sendPasswordResetEmail(email);
         msg.className = "text-sm text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 text-center";
-        msg.textContent = "تم تحديث كلمة المرور بنجاح! جاري الدخول...";
-        msg.classList.remove("hidden");
-
-        setTimeout(() => {
-          localStorage.setItem("FINANCE_LOGGED_IN", "true");
-          document.getElementById("authContainer").classList.add("hidden");
-          document.getElementById("appContainer").classList.remove("hidden");
-          renderApp();
-        }, 1000);
-      } else {
+        msg.textContent = "أُرسل رابط إعادة التعيين إلى بريدك إن كان مسجلاً.";
+      } catch (ex) {
         msg.className = "text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3 text-center";
-        msg.textContent = "اسم المستخدم أو رمز الأمان غير مطابق!";
-        msg.classList.remove("hidden");
+        msg.textContent = "تعذر الإرسال، تحقق من البريد وحاول مجدداً.";
       }
+      msg.classList.remove("hidden");
     }
 
-    function handleLogout() {
-      localStorage.removeItem("FINANCE_LOGGED_IN");
-      document.getElementById("appContainer").classList.add("hidden");
-      document.getElementById("authContainer").classList.remove("hidden");
-      showView("loginCard");
+    async function handleLogout() {
+      if (cloudUnsubscribe) { cloudUnsubscribe(); cloudUnsubscribe = null; }
+      await auth.signOut();
     }
 
     window.addEventListener("DOMContentLoaded", () => {
       loadLocalState();
-      initCloudListener();
-
       setTheme((systemState.preferences && systemState.preferences.theme) || "dark");
-
-      if (isLoggedIn()) {
-        document.getElementById("authContainer").classList.add("hidden");
-        document.getElementById("appContainer").classList.remove("hidden");
-        renderApp();
-      } else {
-        document.getElementById("authContainer").classList.remove("hidden");
-        document.getElementById("appContainer").classList.add("hidden");
+      if (!isCloudReady) {
+        const err = document.getElementById("loginErrorMsg");
+        err.textContent = "تعذر الاتصال بخدمة الدخول، تحقق من الإنترنت وحدّث الصفحة.";
+        err.classList.remove("hidden");
+        return;
       }
+      auth = firebase.auth();
+      auth.onAuthStateChanged((user) => {
+        authUser = user;
+        if (user) {
+          document.getElementById("authContainer").classList.add("hidden");
+          document.getElementById("appContainer").classList.remove("hidden");
+          initCloudListener();
+        } else {
+          if (cloudUnsubscribe) { cloudUnsubscribe(); cloudUnsubscribe = null; }
+          document.getElementById("authContainer").classList.remove("hidden");
+          document.getElementById("appContainer").classList.add("hidden");
+          showView("loginCard");
+        }
+      });
     });
   </script>
 </body>

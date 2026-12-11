@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'halshuhiyb@gmail.com';
+    }
+    // عضو العائلة: بريده مفتاح في خريطة users داخل مستند الحالة
+    // (يضيفه المدير من لوحة المستخدمين قبل أول دخول للعضو)
+    function isMember(data) {
+      return signedIn() && data.users is map
+        && request.auth.token.email in data.users;
+    }
+
+    match /app_data/production_state {
+      allow read: if isAdmin() || isMember(resource.data);
+      allow create: if isAdmin();
+      allow update: if isAdmin() || isMember(resource.data);
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
