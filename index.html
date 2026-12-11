@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة وتحليل المصروفات المحاسبي المطور - v3.0.0</title>
+  <title>نظام إدارة وتحليل المصروفات المحاسبي المطور - v3.1.0</title>
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -73,7 +73,7 @@
           <i class="fa-solid fa-wallet"></i>
         </div>
         <h1 class="text-2xl font-bold text-white mb-1">تسجيل الدخول للنظام المالي</h1>
-        <p class="text-sm text-slate-400">نظام الميزانية والتدقيق المحاسبي الذكي <span class="text-xs text-emerald-400 font-mono font-bold">v3.0.0</span></p>
+        <p class="text-sm text-slate-400">نظام الميزانية والتدقيق المحاسبي الذكي <span class="text-xs text-emerald-400 font-mono font-bold">v3.1.0</span></p>
       </div>
 
       <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
@@ -106,7 +106,7 @@
           <span>دخول للنظام</span>
           <i class="fa-solid fa-arrow-left"></i>
         </button>
-        <button type="button" onclick="handleRegister()" class="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-3 rounded-xl transition">إنشاء حساب جديد بالبريد</button>
+        <p class="text-center text-xs text-slate-400 bg-slate-900/60 border border-slate-700/60 rounded-xl py-2.5 px-3">إنشاء الحسابات مقفل؛ يضيف مدير النظام أفراد العائلة من لوحته.</p>
       </form>
     </div>
 
@@ -142,7 +142,7 @@
             <div class="flex items-center gap-2">
               <span id="headerUserNameBadge" class="font-bold text-white text-base">حسين يوسف الشهيب</span>
               <span id="headerRoleBadge" class="text-xs px-2 py-0.5 rounded-md font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">مدير النظام</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/80 text-emerald-400 font-mono border border-slate-600">v3.0.0 محاسبي</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/80 text-emerald-400 font-mono border border-slate-600">v3.1.0 محاسبي</span>
             </div>
             <p id="headerUserSubtitle" class="text-xs text-slate-400 font-medium">محلل ومصمم نظم - إمارة المنطقة الشرقية</p>
           </div>
@@ -343,6 +343,17 @@
           <button onclick="exportMonthCsv()" class="bg-teal-700 hover:bg-teal-600 text-white px-3 py-2 rounded-xl font-bold text-xs transition">تصدير الشهر CSV / Excel</button>
         </div>
         <div id="insightsSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4"></div>
+        <div id="dueAlerts" class="space-y-2 mb-4"></div>
+        <div class="grid lg:grid-cols-2 gap-4 mb-4">
+          <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
+            <h4 class="text-sm font-bold text-slate-200 mb-2">هدف الادخار</h4>
+            <div id="savingsGoalBox"></div>
+          </div>
+          <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60">
+            <h4 class="text-sm font-bold text-slate-200 mb-2">التقرير السنوي وأكبر بنود التسرب</h4>
+            <div id="annualReport" class="text-sm space-y-1"></div>
+          </div>
+        </div>
         <div class="grid lg:grid-cols-2 gap-4">
           <div>
             <h4 class="text-sm font-bold text-slate-200 mb-2">ميزانية التصنيفات وتنبيه التجاوز</h4>
@@ -451,7 +462,7 @@
 
     <footer class="bg-slate-800/70 border-t border-slate-700/80 py-4 px-4 text-center text-xs text-slate-400 flex flex-wrap items-center justify-between max-w-7xl mx-auto w-full">
       <span>نظام إدارة وتحليل المصروفات والتنبؤ المالي الذكي &copy; 2026 - مزامنة سحابية مؤمنة عبر Google Firebase</span>
-      <span class="font-mono text-emerald-400 bg-slate-900/80 border border-slate-700 px-2 py-0.5 rounded">الإصدار المحاسبي: v3.0.0</span>
+      <span class="font-mono text-emerald-400 bg-slate-900/80 border border-slate-700 px-2 py-0.5 rounded">الإصدار المحاسبي: v3.1.0</span>
     </footer>
   </div>
 
@@ -740,7 +751,17 @@
                 <span>استعادة نسخة من ملف</span>
                 <input type="file" id="backupFileInput" accept=".json" onchange="importDataJson(event)" class="hidden" />
               </label>
+              <button onclick="exportEncryptedBackup()" class="bg-indigo-700 hover:bg-indigo-600 text-white px-4 py-2 rounded-xl font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-lock"></i>
+                <span>نسخة احتياطية مشفرة</span>
+              </button>
+              <label class="bg-indigo-900 hover:bg-indigo-800 text-white px-4 py-2 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-lock-open"></i>
+                <span>استعادة نسخة مشفرة</span>
+                <input type="file" accept=".json" onchange="importEncryptedBackup(event)" class="hidden" />
+              </label>
             </div>
+            <p class="text-[11px] text-slate-400">النسخة المشفرة محمية بكلمة مرور تختارها عند التحميل، ولا يمكن استعادتها دونها. احفظها في مكان آمن.</p>
           </div>
 
           <div class="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl space-y-2">
@@ -798,7 +819,7 @@
 
   <!-- JAVASCRIPT APPLICATION CORE -->
   <script>
-    const APP_VERSION = "v3.0.0";
+    const APP_VERSION = "v3.1.0";
 
     const firebaseConfig = {
       apiKey: "AIzaSyATcIZSxOOJoZXpDKtwuKW0a6ybJMmXDSo",
@@ -1901,6 +1922,103 @@
       document.getElementById("recurringExpenses").innerHTML = recurring.length ? recurring.map(([k, v]) =>
         `<div class="flex justify-between gap-2 bg-slate-900/60 px-3 py-2 rounded-lg"><span class="text-slate-300">${escapeHtml(v.label)} <span class="text-xs ${currentKeys.has(k) ? "text-emerald-400" : "text-amber-300"}">${currentKeys.has(k) ? "سُجل هذا الشهر" : "متوقع ولم يُسجل بعد"}</span></span><b class="text-white">≈ ${formatMoney(v.lastAmount)} ر.س</b></div>`).join("")
         : '<p class="text-slate-500">تظهر هنا البنود المتكررة في شهرين سابقين على الأقل.</p>';
+      renderExtras(monthKey, summary, recurring, currentKeys);
+    }
+
+    async function setSavingsGoal() {
+      const amount = parseFloat(document.getElementById("goalAmount").value) || 0;
+      const date = document.getElementById("goalDate").value || "";
+      const uData = getCurrentUserData();
+      if (amount > 0) uData.savingsGoal = { amount, date }; else delete uData.savingsGoal;
+      await persistState();
+      renderApp();
+    }
+    function renderExtras(monthKey, summary, recurring, currentKeys) {
+      const alerts = [];
+      recurring.filter(([k]) => !currentKeys.has(k)).forEach(([k, v]) =>
+        alerts.push(`فاتورة متوقعة لم تُسجل بعد: ${escapeHtml(v.label)} ≈ ${formatMoney(v.lastAmount)} ر.س`));
+      const totals = categoryTotals(monthKey);
+      const budgets = getCurrentUserData().categoryBudgets || {};
+      Object.entries(budgets).forEach(([cat, b]) => {
+        if (b > 0 && (totals[cat] || 0) > b) alerts.push(`تجاوز ميزانية ${escapeHtml(cat)}: ${formatMoney(totals[cat])} من ${formatMoney(b)} ر.س`);
+        else if (b > 0 && (totals[cat] || 0) >= b * 0.8) alerts.push(`اقتراب من حد ميزانية ${escapeHtml(cat)}: ${formatMoney(totals[cat] || 0)} من ${formatMoney(b)} ر.س`);
+      });
+      if ((summary.debtSpent || 0) > 0) alerts.push(`مصروفات بطاقات هذا الشهر ${formatMoney(summary.debtSpent)} ر.س؛ راجع موعد استحقاق البطاقة وسدد قبل الغرامة.`);
+      document.getElementById("dueAlerts").innerHTML = alerts.length
+        ? alerts.slice(0, 6).map(a => `<div class="bg-amber-500/10 border border-amber-500/40 text-amber-200 text-sm rounded-xl px-3 py-2">⚠ ${a}</div>`).join("")
+        : '<div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm rounded-xl px-3 py-2">لا تنبيهات استحقاق أو تجاوز حالياً.</div>';
+      const goal = getCurrentUserData().savingsGoal || {};
+      const balance = calculateTotalCumulativeSavings();
+      const pct = goal.amount > 0 ? Math.min(100, balance / goal.amount * 100) : 0;
+      let monthlyNeeded = "";
+      if (goal.amount > balance && goal.date) {
+        const months = Math.max(1, Math.ceil((new Date(goal.date) - new Date()) / (30.44 * 864e5)));
+        monthlyNeeded = `<div class="text-xs text-slate-400 mt-1">يلزم ادخار ≈ ${formatMoney((goal.amount - balance) / months)} ر.س شهرياً حتى ${escapeHtml(goal.date)}</div>`;
+      }
+      document.getElementById("savingsGoalBox").innerHTML =
+        (goal.amount ? `<div class="flex justify-between text-sm"><span class="text-slate-300">الرصيد ${formatMoney(balance)} من ${formatMoney(goal.amount)} ر.س</span><b class="text-cyan-300">${pct.toFixed(1)}%</b></div>
+        <div class="h-2.5 bg-slate-700 rounded-full mt-2 overflow-hidden"><div class="h-full bg-cyan-400" style="width:${pct}%"></div></div>${monthlyNeeded}` : '<p class="text-slate-500 text-sm">حدد مبلغاً وموعداً لمتابعة تقدمك.</p>') +
+        `<div class="flex flex-wrap items-center gap-2 mt-3">
+          <input id="goalAmount" type="number" min="0" step="500" value="${goal.amount || ""}" placeholder="المبلغ المستهدف (ر.س)" class="w-40 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white" />
+          <input id="goalDate" type="date" value="${goal.date || ""}" class="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white" />
+          <button onclick="setSavingsGoal()" class="bg-cyan-700 hover:bg-cyan-600 text-white px-3 py-1.5 rounded-lg font-bold text-xs">حفظ الهدف</button>
+        </div>`;
+      const year = monthKey.slice(0, 4);
+      const yearMonths = Object.keys(getCurrentUserData().months || {}).filter(k => k.startsWith(year)).sort();
+      let yIncome = 0, ySpent = 0; const yCats = {};
+      yearMonths.forEach(k => {
+        const s = calculateMonthBaseSummary(k);
+        yIncome += s.actualMonthIncome || 0; ySpent += (s.cashSpent || 0) + (s.debtSpent || 0);
+        Object.entries(categoryTotals(k)).forEach(([c, v]) => yCats[c] = (yCats[c] || 0) + v);
+      });
+      const leaks = Object.entries(yCats).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      document.getElementById("annualReport").innerHTML = yearMonths.length
+        ? `<div class="flex justify-between"><span class="text-slate-400">دخل ${year}</span><b class="text-emerald-300">${formatMoney(yIncome)} ر.س</b></div>
+           <div class="flex justify-between"><span class="text-slate-400">مصروف ${year} (${yearMonths.length} شهر)</span><b class="text-rose-300">${formatMoney(ySpent)} ر.س</b></div>
+           <div class="flex justify-between"><span class="text-slate-400">المتوسط الشهري</span><b class="text-white">${formatMoney(ySpent / yearMonths.length)} ر.س</b></div>
+           <div class="pt-1 text-slate-400 text-xs">أكبر بنود التسرب:</div>` +
+          leaks.map(([c, v]) => `<div class="flex justify-between"><span class="text-slate-300">${escapeHtml(c)}</span><b class="text-amber-300">${formatMoney(v)} ر.س</b></div>`).join("")
+        : '<p class="text-slate-500">لا بيانات لهذه السنة بعد.</p>';
+    }
+    async function deriveBackupKey(password, salt) {
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    }
+    const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+    const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    async function exportEncryptedBackup() {
+      const password = prompt("اختر كلمة مرور لتشفير النسخة الاحتياطية (8 أحرف على الأقل). لا يمكن الاستعادة دونها:");
+      if (!password || password.length < 8) { alert("أُلغي التحميل: كلمة المرور قصيرة."); return; }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveBackupKey(password, salt);
+      const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(sanitizeState(systemState))));
+      const payload = { format: "finance-manager-encrypted-backup", version: 1, createdAt: new Date().toISOString(), salt: b64(salt), iv: b64(iv), data: b64(cipher) };
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: "application/json" }));
+      a.download = `finance-backup-encrypted-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+    async function importEncryptedBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const payload = JSON.parse(await file.text());
+        if (payload.format !== "finance-manager-encrypted-backup") throw new Error("bad format");
+        const password = prompt("أدخل كلمة مرور النسخة المشفرة:");
+        if (!password) return;
+        const key = await deriveBackupKey(password, unb64(payload.salt));
+        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(payload.iv) }, key, unb64(payload.data));
+        const restored = JSON.parse(new TextDecoder().decode(plain));
+        if (!confirm("سيستبدل هذا بيانات النظام الحالية بمحتوى النسخة المشفرة. هل توافق؟")) return;
+        systemState = sanitizeState(restored);
+        await persistState();
+        renderApp();
+        alert("استُعيدت النسخة المشفرة بنجاح.");
+      } catch (e) {
+        alert("تعذرت الاستعادة: تحقق من الملف وكلمة المرور.");
+      } finally { event.target.value = ""; }
     }
     function exportMonthCsv() {
       const monthKey = getSelectedMonthKey();
