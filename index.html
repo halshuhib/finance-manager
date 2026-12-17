@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة وتحليل المصروفات المحاسبي المطور - v3.1.0</title>
+  <title>نظام إدارة وتحليل المصروفات المحاسبي المطور - v3.1.1</title>
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -64,6 +64,145 @@
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen transition-colors duration-200">
 
+  <!-- Podcast: Tak AlKhaleej (public, standalone; no family data, independent of sign-in) -->
+  <style>
+    #takPodcastBar{display:flex;justify-content:center;padding:8px 12px;background:#0f172a}
+    #takPodcastBtn{font:inherit;font-size:13px;font-weight:700;color:#0f172a;background:#f59e0b;border:0;border-radius:999px;padding:6px 16px;cursor:pointer}
+    #takPodcastBtn:hover{background:#fbbf24}
+    #takPodcastBtn:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
+    #takPodcastOverlay{position:fixed;inset:0;z-index:80;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+    #takPodcastOverlay[hidden]{display:none}
+    #takPodcastPanel{background:#1e293b;color:#f1f5f9;border:1px solid #475569;border-radius:16px;max-width:420px;width:100%;padding:20px;box-shadow:0 24px 48px rgba(0,0,0,.5)}
+    #takPodcastPanel h2{font-size:15px;margin:0 0 4px;color:#fbbf24}
+    #takPodcastTitle{font-size:17px;font-weight:700;margin:0 0 4px;line-height:1.6}
+    #takPodcastDate{font-size:13px;color:#94a3b8;margin:0 0 12px}
+    #takPodcastMsg{font-size:13px;color:#fca5a5;margin:0 0 12px}
+    #takPodcastMsg:empty{display:none}
+    #takPodcastAudio{width:100%;margin:0 0 12px}
+    .takPodcastLinks{display:flex;gap:8px;flex-wrap:wrap}
+    .takPodcastLinks a{flex:1;text-align:center;text-decoration:none;font-size:14px;font-weight:700;border-radius:10px;padding:9px 12px;background:#334155;color:#f1f5f9;border:1px solid #475569}
+    .takPodcastLinks a:hover{background:#3f4f68}
+    #takPodcastClose{width:100%;margin-top:12px;font:inherit;font-size:14px;font-weight:700;border:0;border-radius:10px;padding:9px 12px;background:#f59e0b;color:#0f172a;cursor:pointer}
+    #takPodcastClose:hover{background:#fbbf24}
+  </style>
+  <div id="takPodcastBar" dir="rtl">
+    <button type="button" id="takPodcastBtn" aria-haspopup="dialog">▶ تك الخليج — أحدث حلقة</button>
+  </div>
+  <div id="takPodcastOverlay" dir="rtl" hidden>
+    <div id="takPodcastPanel" role="dialog" aria-modal="true" aria-labelledby="takPodcastTitle">
+      <h2>بودكاست تك الخليج</h2>
+      <p id="takPodcastTitle">جارٍ تحميل أحدث حلقة…</p>
+      <p id="takPodcastDate"></p>
+      <p id="takPodcastMsg" role="alert"></p>
+      <div id="takPodcastBody"></div>
+      <button type="button" id="takPodcastClose">إغلاق</button>
+    </div>
+  </div>
+  <script id="takPodcastScript">
+  (function () {
+    "use strict";
+    var LATEST_URL = "https://halshuhib.github.io/netguard-pro/podcast/latest.json";
+    var FALLBACK = {
+      title: "دفاع مقيد وثغرة مفتوحة ورقائق عملاقة",
+      date: "2026-12-17",
+      instagramUrl: "https://www.instagram.com/reel/DhCaLt6sP-L/",
+      facebookUrl: "https://facebook.com/reel/1493011012938366/",
+      audioUrl: ""
+    };
+    var SOCIAL_HOSTS = ["instagram.com", "www.instagram.com", "facebook.com", "www.facebook.com"];
+    var loaded = null;
+
+    function safeUrl(value, hosts) {
+      if (typeof value !== "string" || !value) return "";
+      try {
+        var u = new URL(value);
+        if (u.protocol !== "https:") return "";
+        if (hosts && hosts.indexOf(u.hostname) === -1) return "";
+        return u.href;
+      } catch (e) { return ""; }
+    }
+    function normalize(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      var ep = {
+        title: typeof raw.title === "string" ? raw.title.trim() : "",
+        date: typeof (raw.date || raw.publishedAt) === "string" ? String(raw.date || raw.publishedAt).slice(0, 10) : "",
+        instagramUrl: safeUrl(raw.instagramUrl || raw.instagram, SOCIAL_HOSTS),
+        facebookUrl: safeUrl(raw.facebookUrl || raw.facebook, SOCIAL_HOSTS),
+        audioUrl: safeUrl(raw.audioUrl || raw.audio, null)
+      };
+      if (!ep.title || (!ep.audioUrl && !ep.instagramUrl && !ep.facebookUrl)) return null;
+      return ep;
+    }
+    function render(ep, errorText) {
+      document.getElementById("takPodcastTitle").textContent = ep.title;
+      document.getElementById("takPodcastDate").textContent = ep.date ? ("تاريخ الحلقة: " + ep.date) : "";
+      document.getElementById("takPodcastMsg").textContent = errorText || "";
+      var body = document.getElementById("takPodcastBody");
+      body.textContent = "";
+      if (ep.audioUrl) {
+        var audio = document.createElement("audio");
+        audio.id = "takPodcastAudio";
+        audio.controls = true;
+        audio.preload = "none";
+        audio.src = ep.audioUrl;
+        body.appendChild(audio);
+      }
+      if (ep.instagramUrl || ep.facebookUrl) {
+        var links = document.createElement("div");
+        links.className = "takPodcastLinks";
+        [["إنستغرام", ep.instagramUrl], ["فيسبوك", ep.facebookUrl]].forEach(function (pair) {
+          if (!pair[1]) return;
+          var a = document.createElement("a");
+          a.href = pair[1];
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = pair[0];
+          links.appendChild(a);
+        });
+        body.appendChild(links);
+      }
+    }
+    function openPanel() {
+      document.getElementById("takPodcastOverlay").hidden = false;
+      document.getElementById("takPodcastClose").focus();
+      if (loaded) { render(loaded.ep, loaded.errorText); return; }
+      document.getElementById("takPodcastTitle").textContent = "جارٍ تحميل أحدث حلقة…";
+      document.getElementById("takPodcastDate").textContent = "";
+      document.getElementById("takPodcastMsg").textContent = "";
+      document.getElementById("takPodcastBody").textContent = "";
+      fetch(LATEST_URL, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-cache" })
+        .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+        .then(function (raw) {
+          var ep = normalize(raw);
+          if (!ep) throw new Error("invalid episode data");
+          loaded = { ep: ep, errorText: "" };
+          render(ep, "");
+        })
+        .catch(function () {
+          var msg = "تعذر تحميل أحدث حلقة من الخادم، وهذه آخر حلقة معروفة لدينا:";
+          loaded = { ep: FALLBACK, errorText: msg };
+          render(FALLBACK, msg);
+        });
+    }
+    function closePanel() {
+      var body = document.getElementById("takPodcastBody");
+      var audio = body.querySelector ? body.querySelector("audio") : null;
+      if (audio && audio.pause) audio.pause();
+      document.getElementById("takPodcastOverlay").hidden = true;
+      document.getElementById("takPodcastBtn").focus();
+    }
+    document.getElementById("takPodcastBtn").addEventListener("click", openPanel);
+    document.getElementById("takPodcastClose").addEventListener("click", closePanel);
+    document.getElementById("takPodcastOverlay").addEventListener("click", function (e) {
+      if (e.target === e.currentTarget) closePanel();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !document.getElementById("takPodcastOverlay").hidden) closePanel();
+    });
+  })();
+  </script>
+
+
   <!-- 1. AUTHENTICATION VIEW -->
   <div id="authContainer" class="flex min-h-screen items-center justify-center p-4">
     <!-- Login Card -->
@@ -73,7 +212,7 @@
           <i class="fa-solid fa-wallet"></i>
         </div>
         <h1 class="text-2xl font-bold text-white mb-1">تسجيل الدخول للنظام المالي</h1>
-        <p class="text-sm text-slate-400">نظام الميزانية والتدقيق المحاسبي الذكي <span class="text-xs text-emerald-400 font-mono font-bold">v3.1.0</span></p>
+        <p class="text-sm text-slate-400">نظام الميزانية والتدقيق المحاسبي الذكي <span class="text-xs text-emerald-400 font-mono font-bold">v3.1.1</span></p>
       </div>
 
       <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
@@ -142,7 +281,7 @@
             <div class="flex items-center gap-2">
               <span id="headerUserNameBadge" class="font-bold text-white text-base">حسين يوسف الشهيب</span>
               <span id="headerRoleBadge" class="text-xs px-2 py-0.5 rounded-md font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">مدير النظام</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/80 text-emerald-400 font-mono border border-slate-600">v3.1.0 محاسبي</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/80 text-emerald-400 font-mono border border-slate-600">v3.1.1 محاسبي</span>
             </div>
             <p id="headerUserSubtitle" class="text-xs text-slate-400 font-medium">محلل ومصمم نظم - إمارة المنطقة الشرقية</p>
           </div>
@@ -462,7 +601,7 @@
 
     <footer class="bg-slate-800/70 border-t border-slate-700/80 py-4 px-4 text-center text-xs text-slate-400 flex flex-wrap items-center justify-between max-w-7xl mx-auto w-full">
       <span>نظام إدارة وتحليل المصروفات والتنبؤ المالي الذكي &copy; 2026 - مزامنة سحابية مؤمنة عبر Google Firebase</span>
-      <span class="font-mono text-emerald-400 bg-slate-900/80 border border-slate-700 px-2 py-0.5 rounded">الإصدار المحاسبي: v3.1.0</span>
+      <span class="font-mono text-emerald-400 bg-slate-900/80 border border-slate-700 px-2 py-0.5 rounded">الإصدار المحاسبي: v3.1.1</span>
     </footer>
   </div>
 
@@ -819,7 +958,7 @@
 
   <!-- JAVASCRIPT APPLICATION CORE -->
   <script>
-    const APP_VERSION = "v3.1.0";
+    const APP_VERSION = "v3.1.1";
 
     const firebaseConfig = {
       apiKey: "AIzaSyATcIZSxOOJoZXpDKtwuKW0a6ybJMmXDSo",
