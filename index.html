@@ -5,20 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src https://anchor.fm https://*.cloudfront.net blob:; connect-src 'self' https://halshuhib.github.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="theme.js"></script>
 <title>مصروفات العائلة والمحل — راتبك والتزاماتك وتذكيراتك في مكان واحد</title>
 <meta name="description" content="نظام عربي للعائلة والمحل الصغير: كم تبقى من راتبك، التزاماتك قبل الراتب القادم، تذكيرات الوثائق والفواتير، مبيعات ومصروفات وربح وديون ومخزون، وتحليل Excel داخل متصفحك.">
 <style>
-:root{--bg:#0b1220;--card:#111c30;--card2:#16233c;--line:#24365a;--text:#eef3fb;--muted:#a9b8d0;--accent:#f59e0b;--accent2:#10b981;--danger:#f87171;--radius:16px}
+/* ثيمات فاتحة ملونة: بيج/تركوازي افتراضيًا، دون أسود في الواجهة */
+:root,html[data-theme="sand"]{--bg:#f7f1e5;--card:#fffaf0;--card2:#e8f6f3;--line:#c9ddd6;--text:#173a4d;--muted:#56707d;--accent:#0f766e;--accent2:#d97706;--danger:#c2410c;--header:rgba(255,250,240,.96);--radius:16px;color-scheme:light}
+html[data-theme="mint"]{--bg:#eaf7f0;--card:#ffffff;--card2:#dcf2e6;--line:#b9dfca;--text:#164232;--muted:#52796a;--accent:#15946a;--accent2:#0e7490;--danger:#c2410c;--header:rgba(255,255,255,.96);color-scheme:light}
+html[data-theme="sky"]{--bg:#eaf2fb;--card:#ffffff;--card2:#dbeafe;--line:#b8cfea;--text:#16345c;--muted:#58708f;--accent:#2563eb;--accent2:#0f766e;--danger:#c2410c;--header:rgba(255,255,255,.96);color-scheme:light}
+html[data-theme="navy"]{--bg:#eef2f7;--card:#ffffff;--card2:#e2e8f0;--line:#b6c4d6;--text:#1e3a5f;--muted:#5b718c;--accent:#1e40af;--accent2:#0f766e;--danger:#c2410c;--header:rgba(255,255,255,.96);color-scheme:light}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
 a{color:var(--accent)}button{font:inherit;cursor:pointer}
 .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
-header.top{position:sticky;top:0;background:rgba(11,18,32,.94);border-bottom:1px solid var(--line);z-index:20}
+header.top{position:sticky;top:0;background:var(--header);border-bottom:1px solid var(--line);z-index:20}
 .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 0}
 .logo{font-weight:800;font-size:20px}.logo span{color:var(--accent)}
 nav.main{display:flex;gap:14px;flex-wrap:wrap}nav.main a{color:var(--text);text-decoration:none;font-weight:600}
-.btn{background:var(--accent);color:#111827;border:0;border-radius:999px;padding:10px 20px;font-weight:800;text-decoration:none;display:inline-block}
+.btn{background:var(--accent);color:#ffffff;border:0;border-radius:999px;padding:10px 20px;font-weight:800;text-decoration:none;display:inline-block}
 .btn.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
-.btn.green{background:var(--accent2);color:#052e22}
+.btn.green{background:var(--accent2);color:#ffffff}
 .btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .hero{padding:56px 0 36px;text-align:center}
@@ -34,30 +39,32 @@ section h2{font-size:28px;margin:0 0 8px}
 .price small{font-size:15px;color:var(--muted);font-weight:600}
 ul.tick{padding-inline-start:20px;color:var(--muted)}
 label{display:block;font-weight:700;margin:12px 0 4px}
-input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#ffffff;color:var(--text);font:inherit}
 .passwrap{position:relative}.passwrap input{padding-left:56px;padding-right:14px;text-align:left}.passwrap button{position:absolute;left:6px;right:auto;top:50%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;background:transparent;border:0;border-radius:999px;font-size:19px;line-height:1;z-index:2}.passwrap button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .msg{border-radius:12px;padding:12px 16px;margin:14px 0;display:none}
-.msg.err{display:block;background:#3b1420;border:1px solid var(--danger);color:#fecaca}
-.msg.ok{display:block;background:#0b2e25;border:1px solid var(--accent2);color:#a7f3d0}
-.msg.info{display:block;background:#172a4a;border:1px solid var(--line);color:var(--text)}
+.msg.err{display:block;background:#fff1e6;border:1px solid var(--danger);color:#7c2d12}
+.msg.ok{display:block;background:#e6f7ee;border:1px solid var(--accent2);color:#14532d}
+.msg.info{display:block;background:var(--card2);border:1px solid var(--line);color:var(--text)}
 table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
 .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--card2);border:1px solid var(--line)}
-.badge.ok{color:#6ee7b7}.badge.warn{color:#fcd34d}.badge.bad{color:#fca5a5}
+.badge.ok{color:#047857}.badge.warn{color:#b45309}.badge.bad{color:#c2410c}
 .stat{font-size:30px;font-weight:800}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
 .tabs button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:700}
-.tabs button.active{background:var(--accent);color:#111827;border-color:var(--accent)}
+.tabs button.active{background:var(--accent);color:#ffffff;border-color:var(--accent)}
 .hidden{display:none!important}
 .bar-row{display:grid;grid-template-columns:120px 1fr 90px;gap:10px;align-items:center;margin:6px 0}
 .bar{height:16px;background:var(--card2);border-radius:8px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent2)}
 .bar i.exp{background:var(--danger)}
 footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-align:center}
-#podcastBar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:10px;background:#0f172a;border-bottom:1px solid var(--line)}
+#podcastBar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:10px;background:var(--card2);border-bottom:1px solid var(--line)}
 #podcastBar audio{width:260px;max-width:100%;height:36px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{position:fixed;inset:0;background:rgba(23,58,77,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal.open{display:flex}.modal .box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;max-width:440px;width:100%}
-@media(max-width:640px){.bar-row{grid-template-columns:90px 1fr 70px}}
+.theme-picker{display:flex;gap:6px;align-items:center;font-weight:700;color:var(--muted)}
+.theme-picker select{width:auto;padding:8px 10px;border-radius:999px;background:#ffffff}
+@media(max-width:640px){.bar-row{grid-template-columns:90px 1fr 70px}.theme-picker{order:3}}
 </style>
 </head>
 <body>
@@ -69,11 +76,19 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 </div>
 
 <header class="top"><div class="wrap topbar">
-  <div class="logo">مصروفات <span>العائلة والمحل</span> <span class="badge">v4.2.0</span></div>
+  <div class="logo">مصروفات <span>العائلة والمحل</span> <span class="badge">v4.3.0</span></div>
   <nav class="main">
     <a href="#features">المزايا</a><a href="#free">خدمات مجانية</a><a href="#pricing">الباقات</a>
     <a href="#faq">أسئلة شائعة</a>
   </nav>
+  <label class="theme-picker" for="themeSelect">🎨 الثيم
+    <select id="themeSelect" aria-label="اختيار ثيم الواجهة">
+      <option value="sand">بيج تركوازي</option>
+      <option value="mint">أخضر نعناعي</option>
+      <option value="sky">سماوي</option>
+      <option value="navy">كحلي فاتح</option>
+    </select>
+  </label>
   <div id="authButtons">
     <button class="btn secondary" data-go="login">دخول</button>
     <button class="btn" data-go="subscribe">اشترك الآن</button>
@@ -252,7 +267,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 </div></div>
 
 <footer><div class="wrap">
-  مصروفات العائلة والمحل v4.2.0 — نظام عربي للعائلة والمحل الصغير.
+  مصروفات العائلة والمحل v4.3.0 — نظام عربي للعائلة والمحل الصغير.
   <br>تك الخليج يوميًا · halshuhiyb
 </div></footer>
 
