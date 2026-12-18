@@ -32,14 +32,31 @@ service cloud.firestore {
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.uid == uid
         && request.resource.data.email == email()
+        && request.resource.data.username is string && request.resource.data.username.size() >= 2
+        && request.resource.data.phone is string && request.resource.data.phone.matches('^\+9665[0-9]{8}$')
         && request.resource.data.mode in ['family', 'shop']
         && request.resource.data.status in ['pending', 'active']
-        && (request.resource.data.status == 'pending' || request.resource.data.total == 0);
+        && (request.resource.data.status == 'pending' || request.resource.data.total == 0)
+        && request.resource.data.totalPaid == 0
+        && request.resource.data.archived == false
+        && !('upgradeRequest' in request.resource.data)
+        && request.resource.data.planId in ['family-free', 'family-yearly', 'shop-free', 'shop-yearly', 'shop-pro']
+        && ((request.resource.data.mode == 'family' && request.resource.data.planId in ['family-free', 'family-yearly'])
+            || (request.resource.data.mode == 'shop' && request.resource.data.planId in ['shop-free', 'shop-yearly', 'shop-pro']));
       allow update: if isPlatformOwner()
         || (signedIn() && request.auth.uid == uid
+            && request.resource.data.uid == resource.data.uid
+            && request.resource.data.email == resource.data.email
+            && request.resource.data.mode == resource.data.mode
             && request.resource.data.status == resource.data.status
             && request.resource.data.total == resource.data.total
-            && request.resource.data.planId == resource.data.planId);
+            && request.resource.data.totalPaid == resource.data.totalPaid
+            && request.resource.data.approvedByOwner == resource.data.approvedByOwner
+            && request.resource.data.planId == resource.data.planId
+            && (!('upgradeRequest' in request.resource.data)
+                || request.resource.data.upgradeRequest.status == 'pending'
+                || (request.resource.data.upgradeRequest.status == 'approved'
+                    && request.resource.data.upgradeRequest.difference == 0)));
       allow delete: if false;
     }
 
@@ -51,9 +68,13 @@ service cloud.firestore {
         && workspaceId == request.auth.uid
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.mode in ['family', 'shop']
-        && request.resource.data.members[email()] == 'owner';
+        && request.resource.data.members[email()] == 'owner'
+        && request.resource.data.members.size() == 1
+        && request.resource.data.ownerEmail == email()
+        && request.resource.data.data is map;
       allow update: if isWriter(resource.data)
         && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.ownerEmail == resource.data.ownerEmail
         && request.resource.data.mode == resource.data.mode
         && (isWorkspaceOwner(resource.data) || request.resource.data.members == resource.data.members);
       allow delete: if false;

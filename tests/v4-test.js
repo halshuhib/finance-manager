@@ -76,8 +76,8 @@ console.log('ALL V4 TESTS PASSED');
 
 // حد رفع التجربة وقراءة القوالب المحمية
 assert.strictEqual(C.MAX_TRIAL_UPLOAD_BYTES, 512 * 1024);
-assert.strictEqual(C.validateTrialUpload({ size: 512 * 1024 }), null);
-assert.ok(C.validateTrialUpload({ size: 512 * 1024 + 1 }).includes('512 كيلوبايت'));
+assert.strictEqual(C.validateTrialUpload({ name: 'a.xlsx', size: 512 * 1024 }), null);
+assert.ok(C.validateTrialUpload({ name: 'a.xlsx', size: 512 * 1024 + 1 }).includes('512 كيلوبايت'));
 (async () => {
   const fs = require('fs'); const path = require('path');
   for (const name of ['قالب-مصروفات-العائلة-20-سجل.xlsx', 'قالب-مبيعات-المحل-20-سجل.xlsx']) {
@@ -93,3 +93,23 @@ assert.ok(C.validateTrialUpload({ size: 512 * 1024 + 1 }).includes('512 كيلو
   }
   console.log('ALL TEMPLATE TESTS PASSED');
 })().catch(e => { console.error(e); process.exit(1); });
+
+// v4.2: اسم مستخدم وجوال سعودي إلزاميان وفرق ترقية
+assert.strictEqual(C.normalizeSaudiPhone('0564982296'), '+966564982296');
+assert.strictEqual(C.normalizeSaudiPhone('+966 56 498 2296'), '+966564982296');
+assert.strictEqual(C.normalizeSaudiPhone('00966564982296'), '+966564982296');
+assert.strictEqual(C.normalizeSaudiPhone('٠٥٦٤٩٨٢٢٩٦'), '+966564982296');
+assert.strictEqual(C.normalizeSaudiPhone('12345'), null);
+assert.strictEqual(C.validateRegistration({ username: '', phone: '0564982296', email: 'a@example.com' }).ok, false);
+assert.strictEqual(C.validateRegistration({ username: 'حسين', phone: '', email: 'a@example.com' }).ok, false);
+assert.strictEqual(C.validateRegistration({ username: 'حسين', phone: '0564982296', email: '' }).ok, false);
+const reg = C.validateRegistration({ username: 'حسين الشهيب', phone: '0564982296', email: 'Shop@Example.com' });
+assert.deepStrictEqual(reg, { ok: true, username: 'حسين الشهيب', email: 'shop@example.com', phone: '+966564982296' });
+const upFree = C.upgradeQuote('shop-free', 'shop-yearly', C.DEFAULT_PRICING, null);
+assert.strictEqual(upFree.difference, 199); assert.strictEqual(upFree.credit, 0);
+const upCoupon = C.upgradeQuote('shop-free', 'shop-pro', C.DEFAULT_PRICING,
+  { applied: true, active: true, discountPercent: 100, scope: 'shop' });
+assert.strictEqual(upCoupon.difference, 0);
+const upPaid = C.upgradeQuote('shop-yearly', 'shop-pro', C.DEFAULT_PRICING, null);
+assert.strictEqual(upPaid.credit, 199); assert.strictEqual(upPaid.difference, 200);
+console.log('ALL V4.2 REGISTRATION/UPGRADE TESTS PASSED');

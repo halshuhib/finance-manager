@@ -1,4 +1,4 @@
-/* مصروفات العائلة والمحل v4.1.0 — واجهة ومنطق التطبيق */
+/* مصروفات العائلة والمحل v4.2.0 — واجهة ومنطق التطبيق */
 (function () {
   'use strict';
   const C = window.FinanceCore;
@@ -16,8 +16,8 @@
 
   const state = {
     user: null, pricing: Object.assign({}, C.DEFAULT_PRICING), pricingLoaded: false,
-    coupon: null, subscription: null, workspace: null, localMode: false,
-    ownerTab: 'stats', appTab: 'home', subscribers: [], coupons: []
+    coupon: null, upgradeCoupon: null, profile: null, subscription: null, workspace: null, localMode: false, cloudWarned: false,
+    ownerTab: 'stats', appTab: 'home', subscribers: [], coupons: [], routedUid: null, loginFailures: 0, loginLockedUntil: 0
   };
 
   function show(view) {
@@ -133,8 +133,11 @@
   async function readSpreadsheet(file) {
     const sizeError = C.validateTrialUpload(file);
     if (sizeError) throw new Error(sizeError);
-    if (/\.xlsx$/i.test(file.name)) return C.parseXLSX(await file.arrayBuffer());
-    return C.extractDataRows(C.parseCSV(await file.text()));
+    const buffer = await file.arrayBuffer();
+    const signatureError = C.validateFileSignature(file.name, new Uint8Array(buffer));
+    if (signatureError) throw new Error(signatureError);
+    if (/\.xlsx$/i.test(file.name)) return C.parseXLSX(buffer);
+    return C.extractDataRows(C.parseCSV(new TextDecoder().decode(buffer)));
   }
   function analysisHtml(result, errors) {
     const a = result;
@@ -219,28 +222,88 @@
   /* ===== الحساب والمساحة ===== */
   function emptyData(mode) {
     return mode === 'shop'
-      ? { sales: [], expenses: [], debts: [], dues: [], inventory: [], reminders: [] }
-      : { salaryAmount: 0, salaryDay: 27, obligations: [], expenses: [], reminders: [] };
+      ? { sales: [], expenses: [], debts: [], dues: [], inventory: [], reminders: [], auditLog: [] }
+      : { salaryAmount: 0, salaryDay: 27, obligations: [], expenses: [], reminders: [], auditLog: [] };
   }
   function localKey(email) { return 'fm4:' + String(email || '').toLowerCase(); }
+  function profileOf() {
+    const sub = state.subscription || {}, ws = state.workspace || {}, saved = state.profile || {};
+    return {
+      username: saved.username || sub.username || sub.name || ws.ownerName || (state.user && state.user.displayName) || '',
+      phone: saved.phone || sub.phone || ws.ownerPhone || '',
+      email: (state.user && state.user.email) || sub.email || ws.ownerEmail || ''
+    };
+  }
+  function syncProfile() {
+    const profile = profileOf();
+    if (profile.username || profile.phone) state.profile = profile;
+    if (state.subscription) {
+      if (profile.username) { state.subscription.username = profile.username; state.subscription.name = profile.username; }
+      if (profile.phone) state.subscription.phone = profile.phone;
+    }
+    if (state.workspace) {
+      if (profile.username) state.workspace.ownerName = profile.username;
+      if (profile.phone) state.workspace.ownerPhone = profile.phone;
+      if (profile.email) state.workspace.ownerEmail = profile.email;
+    }
+    return profile;
+  }
+  function ensureWorkspaceShape() {
+    const ws = state.workspace; if (!ws) return null;
+    ws.mode = ws.mode === 'shop' ? 'shop' : 'family';
+    ws.name = ws.name || (ws.mode === 'shop' ? 'محلي' : 'عائلتي');
+    ws.members = ws.members || {};
+    if (state.user) ws.members[state.user.email.toLowerCase()] = ws.members[state.user.email.toLowerCase()] || 'owner';
+    ws.data = Object.assign(emptyData(ws.mode), ws.data || {});
+    syncProfile();
+    return ws;
+  }
+  function audit(action, detail) {
+    const ws = state.workspace; if (!ws) return;
+    ws.data = ws.data || {}; ws.data.auditLog = Array.isArray(ws.data.auditLog) ? ws.data.auditLog : [];
+    ws.data.auditLog.push({
+      id: uid(), at: new Date().toISOString(),
+      actor: profileOf().username || (state.user && state.user.email) || '--',
+      action: C.sanitizeText(action, 80), detail: C.sanitizeText(detail || '', 160)
+    });
+    if (ws.data.auditLog.length > 200) ws.data.auditLog = ws.data.auditLog.slice(-200);
+  }
   function saveLocal() {
     if (!state.user) return;
-    localStorage.setItem(localKey(state.user.email), JSON.stringify({
-      subscription: state.subscription, workspace: state.workspace
-    }));
+    syncProfile();
+    try {
+      localStorage.setItem(localKey(state.user.email), JSON.stringify({
+        profile: state.profile, subscription: state.subscription, workspace: state.workspace,
+        savedAt: new Date().toISOString()
+      }));
+    } catch (e) { console.warn('local save', e); }
   }
   function loadLocal(email) {
     try { return JSON.parse(localStorage.getItem(localKey(email)) || 'null'); } catch (e) { return null; }
   }
-  async function persistWorkspace() {
+  async function persistSubscription() {
     saveLocal();
-    if (!cloudReady || state.localMode || !state.workspace) return true;
+    if (!cloudReady || !state.user || !state.subscription) return false;
+    try {
+      await db.collection('subscriptions').doc(state.user.uid).set(state.subscription, { merge: true });
+      return true;
+    } catch (e) { return false; }
+  }
+  async function persistWorkspace() {
+    if (state.workspace) state.workspace.updatedAt = new Date().toISOString();
+    saveLocal();
+    if (!cloudReady || !state.workspace) { state.localMode = true; return true; }
     try {
       await db.collection('workspaces').doc(state.workspace.id).set(state.workspace, { merge: true });
+      await persistSubscription();
+      state.localMode = false; state.cloudWarned = false;
       return true;
     } catch (e) {
       state.localMode = true;
-      msg('appMsg', 'تعذر الحفظ السحابي الآن، حُفظت بياناتك في هذا المتصفح فقط حتى تُنشر قواعد المنصة.', 'info');
+      if (!state.cloudWarned) {
+        state.cloudWarned = true;
+        msg('appMsg', 'وضع محلي كامل: بياناتك محفوظة في هذا المتصفح وتستطيع عرضها وإدخالها وتعديلها. الحفظ السحابي يبدأ بعد نشر قواعد المنصة مرة واحدة.', 'info');
+      }
       return false;
     }
   }
@@ -249,19 +312,21 @@
     const price = C.priceWithCoupon(form.planId, state.pricing, state.coupon);
     const now = new Date().toISOString();
     const subscription = {
-      uid: user.uid, email: user.email.toLowerCase(), name: form.name, mode: form.mode,
+      uid: user.uid, email: user.email.toLowerCase(), username: form.username, name: form.username, phone: form.phone, mode: form.mode,
       planId: form.planId, base: price.base, discountPercent: price.discountPercent,
       total: price.total, totalPaid: 0,
       status: price.total === 0 ? 'active' : 'pending',
       approvedByOwner: price.total === 0 && price.base > 0 ? false : price.total === 0,
-      couponApplied: !!state.coupon, createdAt: now, archived: false
+      couponApplied: !!state.coupon, createdAt: now, updatedAt: now, archived: false
     };
     if (price.total === 0 && price.base > 0 && state.coupon) subscription.status = 'active';
     const workspace = {
       id: user.uid, ownerUid: user.uid, mode: form.mode, name: form.spaceName,
-      members: { [user.email.toLowerCase()]: 'owner' }, createdAt: now, data: emptyData(form.mode)
+      ownerName: form.username, ownerPhone: form.phone, ownerEmail: user.email.toLowerCase(),
+      members: { [user.email.toLowerCase()]: 'owner' }, createdAt: now, updatedAt: now, data: emptyData(form.mode)
     };
-    state.subscription = subscription; state.workspace = workspace; saveLocal();
+    state.profile = { username: form.username, phone: form.phone, email: user.email.toLowerCase() };
+    state.subscription = subscription; state.workspace = workspace; audit('إنشاء اشتراك ومساحة', form.mode === 'shop' ? 'محل صغير' : 'عائلة'); saveLocal();
     if (cloudReady) {
       try {
         await db.collection('subscriptions').doc(user.uid).set(subscription);
@@ -269,18 +334,30 @@
         state.localMode = false;
       } catch (e) {
         state.localMode = true;
-        msg('subMsg', 'أُنشئ حسابك ومساحتك في هذا المتصفح مؤقتًا؛ الحفظ السحابي معلق حتى تُنشر قواعد المنصة مرة واحدة.', 'info');
+        msg('subMsg', 'أُنشئ اشتراكك ومساحتك وتستطيع استخدامها الآن. بياناتك محفوظة كاملة في هذا المتصفح، والحفظ السحابي يبدأ بعد نشر قواعد المنصة مرة واحدة.', 'info');
       }
     } else state.localMode = true;
     return subscription;
   }
   $('subscribeForm').addEventListener('submit', async e => {
     e.preventDefault(); clearMsg('subMsg');
+    const checked = C.validateRegistration({
+      username: $('subName').value, phone: $('subPhone').value, email: $('subEmail').value
+    });
+    if (!checked.ok) { msg('subMsg', checked.error, 'err'); return; }
     const form = {
-      name: $('subName').value.trim(), email: $('subEmail').value.trim(),
+      username: checked.username, name: checked.username, phone: checked.phone, email: checked.email,
       password: $('subPassword').value, mode: $('subMode').value,
       spaceName: $('subSpaceName').value.trim(), planId: $('subPlan').value
     };
+    if (!form.spaceName) { msg('subMsg', 'اسم العائلة أو المحل إلزامي.', 'err'); return; }
+    const completingExisting = !!(auth.currentUser && auth.currentUser.email.toLowerCase() === form.email);
+    if (!$('subPrivacy').checked) {
+      msg('subMsg', 'وافق على سياسة الخصوصية وأقل بيانات قبل إنشاء الاشتراك.', 'err'); return;
+    }
+    if (!completingExisting && !/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(form.password)) {
+      msg('subMsg', 'كلمة المرور للحساب الجديد 8 أحرف على الأقل وفيها حرف ورقم.', 'err'); return;
+    }
     if (C.isOwner(form.email)) {
       msg('subMsg', 'هذا بريد مالك المنصة، ودخوله للوحة المالك فقط. لاستخدام النظام كعميل اشترك ببريد منفصل وطبّق كود الخصم الذي تنشئه من لوحة المالك.', 'err');
       return;
@@ -294,6 +371,9 @@
         user = cred.user;
       }
       state.user = user;
+      if (user.updateProfile && user.displayName !== form.username) {
+        try { await user.updateProfile({ displayName: form.username }); } catch (e) { /* الاسم محفوظ في الاشتراك والمساحة */ }
+      }
       /* إن أدخل كودًا ولم يطبقه بعد، نتحقق الآن قبل إنشاء الاشتراك */
       if ($('subCoupon').value.trim() && !state.coupon) await $('applyCouponBtn').click();
       const sub = await createSubscriptionAndWorkspace(user, form);
@@ -309,21 +389,31 @@
     const map = {
       'auth/email-already-in-use': 'البريد مسجل من قبل، سجّل الدخول بدل إنشاء حساب جديد.',
       'auth/invalid-email': 'صيغة البريد غير صحيحة.',
-      'auth/weak-password': 'كلمة المرور ضعيفة، اختر 6 أحرف على الأقل.',
+      'auth/weak-password': 'كلمة المرور ضعيفة، اختر 8 أحرف على الأقل وفيها حرف ورقم.',
       'auth/user-not-found': 'لا يوجد حساب بهذا البريد.',
       'auth/wrong-password': 'كلمة المرور غير صحيحة.',
       'auth/invalid-credential': 'بيانات الدخول غير صحيحة.',
       'auth/too-many-requests': 'محاولات كثيرة، انتظر قليلًا ثم حاول.'
     };
-    return map[err.code] || ('تعذر إتمام العملية: ' + err.message);
+    return map[err.code] || 'تعذر إتمام العملية الآن. تحقق من بياناتك وحاول مجددًا.';
   }
   $('loginForm').addEventListener('submit', async e => {
     e.preventDefault(); clearMsg('authMsg');
+    if (Date.now() < state.loginLockedUntil) {
+      msg('authMsg', 'محاولات دخول كثيرة. انتظر دقيقة ثم حاول مجددًا، أو استخدم استعادة كلمة المرور.', 'err');
+      return;
+    }
     try {
       const cred = await auth.signInWithEmailAndPassword($('loginEmail').value.trim(), $('loginPassword').value);
+      state.loginFailures = 0;
       state.user = cred.user;
       await routeAfterLogin();
-    } catch (err) { msg('authMsg', authError(err), 'err'); }
+      if (state.workspace) { audit('تسجيل دخول', ''); saveLocal(); }
+    } catch (err) {
+      state.loginFailures++;
+      if (state.loginFailures >= 5) { state.loginLockedUntil = Date.now() + 60000; state.loginFailures = 0; }
+      msg('authMsg', authError(err), 'err');
+    }
   });
   $('resetBtn').addEventListener('click', async () => {
     const email = $('loginEmail').value.trim();
@@ -335,53 +425,112 @@
   });
   $('logoutBtn').addEventListener('click', async () => {
     await auth.signOut();
-    state.user = null; state.workspace = null; state.subscription = null;
+    state.user = null; state.profile = null; state.workspace = null; state.subscription = null; state.upgradeCoupon = null; state.routedUid = null;
     updateAuthButtons(); show('Landing');
   });
   function updateAuthButtons() {
     $('authButtons').classList.toggle('hidden', !!state.user);
     $('userButtons').classList.toggle('hidden', !state.user);
-    if (state.user) $('userEmail').textContent = state.user.email;
+    if (state.user) {
+      const profile = syncProfile();
+      $('userName').textContent = C.isOwner(state.user.email)
+        ? 'مالك المنصة' : ('مرحبًا ' + (profile.username || state.user.displayName || 'بك'));
+      $('userEmail').textContent = state.user.email;
+    }
+  }
+  function prepareCompleteSubscription() {
+    if (!state.user || C.isOwner(state.user.email)) return;
+    const profile = syncProfile();
+    $('subEmail').value = state.user.email;
+    if (profile.username) $('subName').value = profile.username;
+    if (profile.phone) $('subPhone').value = profile.phone;
+    $('subPassword').required = false;
+    $('subscribeSubmit').textContent = 'إكمال إنشاء مساحتي والدخول إليها';
+    msg('subMsg', 'حسابك موجود. أكمل اسم المستخدم ورقم الجوال واسم المحل أو العائلة، وستُنشأ مساحتك فورًا دون حساب جديد ودون إعادة كلمة المرور.', 'info');
   }
   async function routeAfterLogin() {
     updateAuthButtons();
     if (!state.user) { show('Landing'); return; }
     if (C.isOwner(state.user.email)) { show('Owner'); await renderOwner(); return; }
     await loadSubscriber();
+    updateAuthButtons();
     if (state.workspace) enterApp();
-    else { msg('subMsg', 'حسابك موجود ولم تُنشأ مساحتك بعد، أكمل الاشتراك هنا.', 'info'); renderSubscribe(); show('Subscribe'); }
+    else { renderSubscribe(); show('Subscribe'); prepareCompleteSubscription(); }
   }
   async function loadSubscriber() {
     state.localMode = false;
+    const local = loadLocal(state.user.email);
+    if (local) {
+      state.profile = local.profile || null;
+      state.subscription = local.subscription || null;
+      state.workspace = local.workspace || null;
+    }
+    let cloudSubscription = null, cloudWorkspace = null, cloudError = false;
     if (cloudReady) {
       try {
-        const [subSnap, wsSnap] = await Promise.all([
-          db.collection('subscriptions').doc(state.user.uid).get(),
-          db.collection('workspaces').doc(state.user.uid).get()
-        ]);
-        if (subSnap.exists) state.subscription = subSnap.data();
-        if (wsSnap.exists) state.workspace = Object.assign({ id: wsSnap.id }, wsSnap.data());
-        if (state.workspace) { saveLocal(); return; }
-      } catch (e) { state.localMode = true; }
+        const snap = await db.collection('subscriptions').doc(state.user.uid).get();
+        if (snap.exists) cloudSubscription = snap.data();
+      } catch (e) { cloudError = true; }
+      try {
+        const snap = await db.collection('workspaces').doc(state.user.uid).get();
+        if (snap.exists) cloudWorkspace = Object.assign({ id: snap.id }, snap.data());
+      } catch (e) { cloudError = true; }
     }
-    const local = loadLocal(state.user.email);
-    if (local) { state.subscription = local.subscription; state.workspace = local.workspace; state.localMode = true; }
+    if (cloudSubscription) state.subscription = Object.assign({}, state.subscription || {}, cloudSubscription);
+    if (cloudWorkspace) {
+      const localTime = state.workspace && state.workspace.updatedAt || '';
+      const cloudTime = cloudWorkspace.updatedAt || '';
+      if (!state.workspace || cloudTime >= localTime) state.workspace = cloudWorkspace;
+    }
+    state.localMode = cloudError || !cloudWorkspace;
+    /* استرجاع اشتراك حالي جزئي: اشتراك بلا مساحة يُكمل بمساحة فارغة، ومساحة بلا اشتراك تُكمل بباقة مجانية */
+    if (state.subscription && !state.workspace) {
+      const mode = state.subscription.mode === 'shop' ? 'shop' : 'family';
+      state.workspace = {
+        id: state.user.uid, ownerUid: state.user.uid, mode,
+        name: state.subscription.spaceName || (mode === 'shop' ? 'محلي' : 'عائلتي'),
+        ownerName: state.subscription.username || state.subscription.name || '',
+        ownerPhone: state.subscription.phone || '', ownerEmail: state.user.email.toLowerCase(),
+        members: { [state.user.email.toLowerCase()]: 'owner' },
+        createdAt: state.subscription.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(), data: emptyData(mode)
+      };
+    }
+    if (state.workspace && !state.subscription) {
+      const mode = state.workspace.mode === 'shop' ? 'shop' : 'family';
+      state.subscription = {
+        uid: state.user.uid, email: state.user.email.toLowerCase(),
+        username: state.workspace.ownerName || state.user.displayName || '',
+        name: state.workspace.ownerName || state.user.displayName || '',
+        phone: state.workspace.ownerPhone || '', mode, planId: mode + '-free',
+        base: 0, discountPercent: 0, total: 0, totalPaid: 0, status: 'active',
+        approvedByOwner: true, createdAt: state.workspace.createdAt || new Date().toISOString(), archived: false
+      };
+    }
+    if (state.workspace) { ensureWorkspaceShape(); saveLocal(); }
   }
-
   /* ===== تطبيق المشترك ===== */
   function enterApp() {
+    if (!state.user || !state.workspace) return;
     updateAuthButtons(); show('App');
-    const ws = state.workspace;
+    const ws = ensureWorkspaceShape();
+    const profile = syncProfile();
     $('appTitle').textContent = (ws.mode === 'shop' ? '🏪 ' : '🏠 ') + ws.name;
+    const planName = state.subscription && C.PLANS[state.subscription.planId]
+      ? C.PLANS[state.subscription.planId].name : '--';
+    $('appProfile').textContent = 'مرحبًا ' + (profile.username || 'بك') +
+      (profile.phone ? ' · الجوال ' + profile.phone : '') +
+      ' · ' + profile.email + ' · الباقة: ' + planName +
+      (state.localMode ? ' · وضع محلي كامل محفوظ في هذا المتصفح' : ' · محفوظ سحابيًا');
     const tabs = ws.mode === 'shop'
-      ? [['home', 'نظرة عامة'], ['sales', 'المبيعات والمصروفات'], ['debts', 'الديون والمستحقات'], ['inventory', 'المخزون'], ['analysis', 'تحليل Excel'], ['members', 'الأعضاء والنسخ']]
-      : [['home', 'الراتب والمتبقي'], ['obligations', 'الالتزامات'], ['reminders', 'التذكيرات'], ['analysis', 'تحليل Excel'], ['members', 'الأعضاء والنسخ']];
+      ? [['home', 'نظرة عامة'], ['sales', 'المبيعات والمصروفات'], ['debts', 'الديون والمستحقات'], ['inventory', 'المخزون'], ['analysis', 'تحليل Excel'], ['upgrade', 'ترقية الباقة'], ['members', 'الأعضاء والنسخ']]
+      : [['home', 'الراتب والمتبقي'], ['obligations', 'الالتزامات'], ['reminders', 'التذكيرات'], ['analysis', 'تحليل Excel'], ['upgrade', 'ترقية الباقة'], ['members', 'الأعضاء والنسخ']];
     $('appTabs').innerHTML = tabs.map(([id, label]) =>
       `<button data-app-tab="${id}" class="${state.appTab === id ? 'active' : ''}">${label}</button>`).join('');
     document.querySelectorAll('[data-app-tab]').forEach(b => b.addEventListener('click', () => {
       state.appTab = b.getAttribute('data-app-tab'); enterApp();
     }));
-    if (state.localMode) msg('appMsg', 'وضع محلي مؤقت: بياناتك محفوظة في هذا المتصفح فقط حتى تُنشر قواعد المنصة السحابية.', 'info');
+    if (state.localMode) msg('appMsg', 'وضع محلي كامل: تستطيع عرض بياناتك وإدخالها وحفظها في هذا المتصفح الآن. الحفظ السحابي يبدأ بعد نشر قواعد المنصة مرة واحدة.', 'info');
     else if (state.subscription && state.subscription.status === 'pending')
       msg('appMsg', 'طلب اشتراكك المدفوع مسجل وبانتظار اعتماد مالك المنصة بعد التحويل وإعلان فتح الدفع. مساحتك تعمل الآن بحدود التجربة.', 'info');
     else clearMsg('appMsg');
@@ -400,7 +549,7 @@
       const item = (state.workspace.data[key] || []).find(x => x.id === id);
       if (!item) return;
       if (!await confirmAction('أرشفة عنصر', 'سيُؤرشف «' + (item.name || item.description || 'العنصر') + '» ويختفي من القوائم النشطة دون حذف.')) return;
-      item.archived = true; await persistWorkspace(); enterApp();
+      item.archived = true; audit('أرشفة عنصر', item.name || item.description || key); await persistWorkspace(); enterApp();
     }));
   }
   function addForm(fields, buttonLabel) {
@@ -416,7 +565,39 @@
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const data = Object.fromEntries(new FormData(form).entries());
-      handler(data); await persistWorkspace(); enterApp();
+      for (const key of Object.keys(data)) {
+        if (typeof data[key] === 'string') data[key] = C.sanitizeText(data[key], 200);
+      }
+      const numericFields = ['amount', 'salaryAmount', 'quantity', 'minQuantity', 'unitPrice'];
+      for (const field of numericFields) {
+        if (data[field] !== undefined && data[field] !== '') {
+          const n = Number(data[field]);
+          if (!Number.isFinite(n) || n < 0 || n > 1000000000) {
+            msg('appMsg', 'قيمة رقمية غير صالحة: أدخل رقمًا موجبًا معقولًا.', 'err'); return;
+          }
+        }
+      }
+      if (data.salaryDay !== undefined && (Number(data.salaryDay) < 1 || Number(data.salaryDay) > 31)) {
+        msg('appMsg', 'يوم نزول الراتب بين 1 و31.', 'err'); return;
+      }
+      for (const field of ['date', 'dueDate']) {
+        if (data[field] && !C.parseDate(data[field])) {
+          msg('appMsg', 'تاريخ غير صالح، صحّحه ثم حاول مجددًا.', 'err'); return;
+        }
+      }
+      if (data.email !== undefined) {
+        const email = String(data.email || '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          msg('appMsg', 'بريد العضو غير صحيح.', 'err'); return;
+        }
+        if (C.isOwner(email)) {
+          msg('appMsg', 'بريد مالك المنصة لا يُضاف عضوًا في مساحة مشترك؛ المالك يدخل لوحته فقط.', 'err'); return;
+        }
+        data.email = email;
+      }
+      handler(data);
+      audit('إضافة أو تعديل بيانات', data.description || data.name || data.email || '');
+      await persistWorkspace(); enterApp();
     });
   }
   function renderAppTab() {
@@ -534,12 +715,112 @@
           state.lastAnalysis = { records, errors };
           $('appAnalysis').innerHTML = analysisHtml(C.analyze(records), errors) +
             '<p><button class="btn secondary" id="exportAnalysis">تصدير النتيجة Excel</button> ' +
-            '<button class="btn secondary" onclick="window.print()">طباعة تقرير</button></p>';
+            '<button class="btn secondary" id="printAnalysis">طباعة تقرير</button></p>';
+          $('printAnalysis').addEventListener('click', () => window.print());
           $('exportAnalysis').addEventListener('click', () => download('تحليل-مصروفات.csv',
             C.toCSV([['التاريخ', 'الوصف', 'الفئة', 'المنتج', 'دخل', 'مصروف']]
               .concat(records.map(r => [r.date, r.description, r.category, r.product, r.income, r.expense])))));
         } catch (err) { $('appAnalysis').innerHTML = '<div class="msg err" style="display:block">' + esc(err.message) + '</div>'; }
       });
+    }
+
+    if (tab === 'upgrade') {
+      const currentPlanId = state.subscription && state.subscription.planId || (ws.mode + '-free');
+      const currentPlan = C.PLANS[currentPlanId];
+      const currentPrice = C.priceWithCoupon(currentPlanId, state.pricing, null);
+      const targets = Object.values(C.PLANS).filter(plan =>
+        plan.mode === ws.mode && plan.paid &&
+        C.priceWithCoupon(plan.id, state.pricing, null).base > currentPrice.base);
+      const req = state.subscription && state.subscription.upgradeRequest;
+      body.innerHTML = `<h3>ترقية الباقة</h3>
+        <div class="card"><p>باقتك الحالية: <strong>${esc(currentPlan ? currentPlan.name : currentPlanId)}</strong>
+        — ${state.subscription && state.subscription.status === 'active' ? 'مفعّلة' : 'بانتظار الاعتماد'}
+        ${currentPrice.base ? ' · ' + fmt(currentPrice.base) + ' / سنة' : ' · مجانية'}</p>
+        ${req ? `<p class="sub">آخر طلب ترقية: ${esc(C.PLANS[req.planId] ? C.PLANS[req.planId].name : req.planId)}
+          — فرق مستحق ${fmt(req.difference)} — ${req.status === 'approved' ? 'معتمد ومفعّل' : req.status === 'rejected' ? 'مرفوض' : 'بانتظار اعتماد مالك المنصة بعد التحويل وإعلان فتح الدفع'}</p>` : ''}
+        </div>` + (targets.length ? `
+        <form id="upgradeForm" class="card" style="margin-top:16px">
+          <label for="upgradePlan">الباقة الجديدة</label>
+          <select id="upgradePlan">${targets.map(plan => {
+            const price = C.priceWithCoupon(plan.id, state.pricing, null);
+            return `<option value="${plan.id}">${esc(plan.name)} — ${fmt(price.base)} / سنة</option>`;
+          }).join('')}</select>
+          <label for="upgradeCoupon">كود الخصم (اختياري)</label>
+          <div style="display:flex;gap:8px">
+            <input id="upgradeCoupon" dir="ltr" placeholder="بلا خصم" style="flex:1">
+            <button class="btn secondary" type="button" id="applyUpgradeCouponBtn">تطبيق</button>
+          </div>
+          <p id="upgradeCouponState" class="sub">بلا خصم</p>
+          <div class="card" id="upgradeSummary"></div>
+          <p class="sub">لا دفع الآن قبل إعلان فتح الدفع وحسم مالك المنصة النظامي. يُسجَّل الطلب هنا، ويُفعَّل بعد التحويل واعتماد المالك. إن صار الفرق صفرًا بكود خصم متحقق تُفعَّل الترقية فورًا.</p>
+          <p><button class="btn" type="submit" style="width:100%">طلب ترقية الباقة</button></p>
+        </form>` : '<p class="sub">أنت على أعلى باقة متاحة لنوع مساحتك.</p>');
+      if (targets.length) {
+        const updateUpgradeSummary = () => {
+          const quote = C.upgradeQuote(currentPlanId, $('upgradePlan').value, state.pricing, state.upgradeCoupon);
+          $('upgradeSummary').innerHTML =
+            `<p>سعر الباقة الجديدة ${quote.discount ? '<s>' + fmt(quote.base) + '</s> ' : ''}<strong>${quote.total === 0 ? 'مجاني' : fmt(quote.total)}</strong>
+             ${quote.discount ? '<span class="badge ok">خصم ' + quote.discountPercent + '% مطبق</span>' : ''}</p>
+             <p class="sub">قيمة باقتك الحالية المحسوبة: ${fmt(quote.credit)} · <strong>فرق الترقية المستحق: ${quote.difference === 0 ? 'مجاني' : fmt(quote.difference)}</strong></p>`;
+          return quote;
+        };
+        $('upgradePlan').addEventListener('change', () => {
+          state.upgradeCoupon = null; $('upgradeCouponState').textContent = 'بلا خصم'; updateUpgradeSummary();
+        });
+        $('applyUpgradeCouponBtn').addEventListener('click', async () => {
+          const code = $('upgradeCoupon').value.trim();
+          state.upgradeCoupon = null;
+          if (!code) { $('upgradeCouponState').textContent = 'بلا خصم'; updateUpgradeSummary(); return; }
+          $('upgradeCouponState').textContent = 'جارٍ التحقق من الكود…';
+          try {
+            if (!cloudReady) throw new Error('الخدمة غير متصلة الآن');
+            const hash = await sha256(code);
+            const snap = await db.collection('coupons').doc(hash).get();
+            if (!snap.exists || snap.data().active === false) throw new Error('الكود غير صالح أو موقوف');
+            const coupon = Object.assign({ applied: true }, snap.data());
+            const quote = C.upgradeQuote(currentPlanId, $('upgradePlan').value, state.pricing, coupon);
+            if (!quote.discount) throw new Error('الكود لا ينطبق على هذه الباقة');
+            state.upgradeCoupon = coupon;
+            $('upgradeCouponState').textContent = 'تم تطبيق خصم ' + coupon.discountPercent + '%';
+          } catch (err) {
+            $('upgradeCouponState').textContent = err.code === 'permission-denied'
+              ? 'تعذر التحقق سحابيًا الآن: قواعد المنصة لم تُنشر بعد، ولن يُحتسب خصم دون تحقق'
+              : err.message;
+          }
+          updateUpgradeSummary();
+        });
+        $('upgradeForm').addEventListener('submit', async e => {
+          e.preventDefault();
+          if ($('upgradeCoupon').value.trim() && !state.upgradeCoupon) await $('applyUpgradeCouponBtn').click();
+          const quote = updateUpgradeSummary();
+          const target = C.PLANS[$('upgradePlan').value];
+          if (!await confirmAction('طلب ترقية الباقة',
+            'ترقية إلى «' + target.name + '» بفرق مستحق ' + fmt(quote.difference) +
+            '. لا دفع الآن؛ يُفعَّل بعد التحويل واعتماد مالك المنصة وإعلان فتح الدفع، إلا إن كان الفرق صفرًا بكود متحقق.')) return;
+          const now = new Date().toISOString();
+          state.subscription.upgradeRequest = {
+            planId: target.id, base: quote.base, discountPercent: quote.discountPercent,
+            total: quote.total, credit: quote.credit, difference: quote.difference,
+            couponApplied: !!state.upgradeCoupon,
+            status: quote.difference === 0 ? 'approved' : 'pending', createdAt: now
+          };
+          if (quote.difference === 0) {
+            state.subscription.planId = target.id;
+            state.subscription.base = quote.base;
+            state.subscription.discountPercent = quote.discountPercent;
+            state.subscription.total = quote.total;
+            state.subscription.status = 'active';
+          }
+          state.subscription.updatedAt = now;
+          audit('طلب ترقية باقة', target.name + ' — فرق ' + quote.difference);
+          saveLocal(); await persistSubscription();
+          state.appTab = 'upgrade'; enterApp();
+          msg('appMsg', quote.difference === 0
+            ? 'تمت ترقية باقتك وتفعيلها مجانًا بكود الخصم المتحقق.'
+            : 'سُجّل طلب الترقية وحُفظ في مساحتك. لا تدفع الآن؛ التفعيل بعد التحويل واعتماد مالك المنصة وإعلان فتح الدفع.', 'ok');
+        });
+        updateUpgradeSummary();
+      }
     }
     if (tab === 'members') {
       const members = Object.entries(ws.members || {});
@@ -553,10 +834,17 @@
         `<h3>النسخ الاحتياطي والتصدير</h3>
          <p><button class="btn secondary" id="backupBtn">تنزيل نسخة احتياطية JSON</button>
          <label class="btn secondary" style="display:inline-block">استرجاع نسخة<input id="restoreFile" type="file" accept=".json" class="hidden"></label></p>
+         <h3>سجل التدقيق</h3>
+         ${(ws.data.auditLog || []).length ? '<table><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>تفصيل</th></tr>' +
+           ws.data.auditLog.slice(-20).reverse().map(a => `<tr><td>${esc(String(a.at || '').slice(0, 16).replace('T', ' '))}</td><td>${esc(a.actor || '--')}</td><td>${esc(a.action || '--')}</td><td>${esc(a.detail || '--')}</td></tr>`).join('') + '</table>'
+           : '<p class="sub">لا توجد إجراءات مسجلة بعد.</p>'}
+         <p class="sub">المستخدم: ${esc(profileOf().username || '--')} · الجوال: ${esc(profileOf().phone || '--')} · البريد: ${esc(profileOf().email || '--')}</p>
          <p class="sub">اشتراكك: ${state.subscription ? esc(C.PLANS[state.subscription.planId].name) + ' — ' +
-           (state.subscription.status === 'active' ? 'مفعّل' : 'بانتظار الاعتماد') : '--'}</p>`;
+           (state.subscription.status === 'active' ? 'مفعّل' : 'بانتظار الاعتماد') : '--'}
+           ${state.subscription && state.subscription.planId.endsWith('-free') ? ' · للترقية افتح تبويب «ترقية الباقة»' : ''}</p>`;
       bindAddForm(data => { ws.members[data.email.toLowerCase()] = data.role; });
       $('backupBtn').addEventListener('click', () => {
+        audit('تنزيل نسخة احتياطية', ''); saveLocal();
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify({ workspace: ws, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' }));
         a.download = 'نسخة-احتياطية-مصروفات.json'; a.click();
@@ -564,12 +852,34 @@
       $('restoreFile').addEventListener('change', async e => {
         const file = e.target.files[0]; if (!file) return;
         try {
+          if (file.size > 512 * 1024) throw new Error('حجم النسخة أكبر من حد الأمان 512 كيلوبايت');
           const parsed = JSON.parse(await file.text());
-          if (!parsed.workspace || parsed.workspace.mode !== ws.mode) throw new Error('النسخة لا تطابق نوع مساحتك');
+          if (!parsed.workspace || parsed.workspace.mode !== ws.mode ||
+              !parsed.workspace.data || typeof parsed.workspace.data !== 'object' ||
+              Array.isArray(parsed.workspace.data)) throw new Error('النسخة لا تطابق نوع مساحتك');
+          const allowed = ws.mode === 'shop'
+            ? ['sales', 'expenses', 'debts', 'dues', 'inventory', 'reminders', 'auditLog']
+            : ['salaryAmount', 'salaryDay', 'obligations', 'expenses', 'reminders', 'auditLog'];
+          const clean = emptyData(ws.mode);
+          for (const key of allowed) {
+            const value = parsed.workspace.data[key];
+            if (Array.isArray(value)) {
+              if (value.length > 10000) throw new Error('النسخة أكبر من الحد الآمن للسجلات');
+              clean[key] = value.filter(x => x && typeof x === 'object').map(x => {
+                const out = {};
+                for (const [k, v] of Object.entries(x).slice(0, 30)) {
+                  out[C.sanitizeText(k, 40)] = typeof v === 'string' ? C.sanitizeText(v, 200)
+                    : (typeof v === 'number' && Number.isFinite(v)) || typeof v === 'boolean' ? v : '';
+                }
+                return out;
+              });
+            } else if (typeof value === 'number' && Number.isFinite(value)) clean[key] = value;
+          }
           if (!await confirmAction('استرجاع نسخة احتياطية', 'ستحل بيانات النسخة محل بيانات مساحتك الحالية.')) return;
-          state.workspace.data = parsed.workspace.data;
+          state.workspace.data = clean;
+          audit('استرجاع نسخة احتياطية', '');
           await persistWorkspace(); enterApp();
-        } catch (err) { msg('appMsg', 'تعذر الاسترجاع: ' + err.message, 'err'); }
+        } catch (err) { msg('appMsg', 'تعذر الاسترجاع: ملف غير صالح أو لا يطابق مساحتك.', 'err'); }
       });
     }
     bindArchive();
@@ -610,12 +920,14 @@
         <p class="sub" style="margin-top:14px">لا تدخل عدّ العملاء ولا الإيرادات بصفتك مالكًا. لاستخدام النظام اشترك ببريد منفصل وكود خصم تنشئه من تبويب الكوبونات.</p>`;
     } else if (tab === 'subscribers') {
       body.innerHTML = '<h3>المشتركون والاعتماد</h3>' + (subs.length
-        ? '<table><tr><th>الاسم</th><th>البريد</th><th>النوع</th><th>الباقة</th><th>الإجمالي</th><th>الحالة</th><th>إجراء</th></tr>' +
-          subs.map(s => `<tr><td>${esc(s.name || '--')}</td><td dir="ltr">${esc(s.email)}</td>
+        ? '<table><tr><th>اسم المستخدم</th><th>الجوال</th><th>البريد</th><th>النوع</th><th>الباقة</th><th>الإجمالي</th><th>الحالة</th><th>إجراء</th></tr>' +
+          subs.map(s => `<tr><td>${esc(s.username || s.name || '--')}</td><td dir="ltr">${esc(s.phone || '--')}</td><td dir="ltr">${esc(s.email)}</td>
             <td>${s.mode === 'shop' ? 'محل' : 'عائلة'}</td><td>${esc(C.PLANS[s.planId] ? C.PLANS[s.planId].name : s.planId)}</td>
-            <td>${fmt(s.total)}${s.discountPercent ? ' (خصم ' + s.discountPercent + '%)' : ''}</td>
+            <td>${fmt(s.total)}${s.discountPercent ? ' (خصم ' + s.discountPercent + '%)' : ''}
+              ${s.upgradeRequest && s.upgradeRequest.status === 'pending' ? '<br><span class="badge warn">طلب ترقية: ' + esc(C.PLANS[s.upgradeRequest.planId] ? C.PLANS[s.upgradeRequest.planId].name : s.upgradeRequest.planId) + ' · فرق ' + fmt(s.upgradeRequest.difference) + '</span>' : ''}</td>
             <td><span class="badge ${s.status === 'active' ? 'ok' : s.status === 'pending' ? 'warn' : 'bad'}">${s.archived ? 'مؤرشف' : s.status === 'active' ? 'مفعّل' : s.status === 'pending' ? 'بانتظار الاعتماد' : esc(s.status)}</span></td>
             <td>${s.status === 'pending' && !s.archived ? `<button class="btn green" data-approve="${s.id}">اعتماد بعد الاستلام</button> <button class="btn danger" data-reject="${s.id}">رفض</button>` : ''}
+            ${s.upgradeRequest && s.upgradeRequest.status === 'pending' && !s.archived ? `<button class="btn green" data-approve-upgrade="${s.id}">اعتماد الترقية بعد الاستلام</button> <button class="btn danger" data-reject-upgrade="${s.id}">رفض الترقية</button>` : ''}
             ${!s.archived ? `<button class="btn secondary" data-archive-sub="${s.id}">أرشفة</button>` : ''}</td></tr>`).join('') + '</table>'
         : '<p class="sub">لا يوجد مشتركون مسجلون بعد.</p>');
       document.querySelectorAll('[data-approve]').forEach(b => b.addEventListener('click', async () => {
@@ -628,6 +940,26 @@
         const s = subs.find(x => x.id === b.getAttribute('data-reject'));
         if (!await confirmAction('رفض اشتراك', 'سيُرفض طلب ' + s.email + ' دون حذف بياناته.')) return;
         await db.collection('subscriptions').doc(s.id).update({ status: 'rejected' });
+        renderOwner();
+      }));
+      document.querySelectorAll('[data-approve-upgrade]').forEach(b => b.addEventListener('click', async () => {
+        const s = subs.find(x => x.id === b.getAttribute('data-approve-upgrade'));
+        const req = s.upgradeRequest;
+        if (!await confirmAction('اعتماد ترقية باقة', 'تأكد أنك استلمت فرق الترقية ' + fmt(req.difference) + ' من ' + s.email + ' قبل الاعتماد.')) return;
+        await db.collection('subscriptions').doc(s.id).update({
+          planId: req.planId, base: req.base, discountPercent: req.discountPercent,
+          total: req.total, totalPaid: (Number(s.totalPaid) || 0) + Number(req.difference || 0),
+          status: 'active', approvedByOwner: true,
+          upgradeRequest: Object.assign({}, req, { status: 'approved', approvedAt: new Date().toISOString() })
+        });
+        renderOwner();
+      }));
+      document.querySelectorAll('[data-reject-upgrade]').forEach(b => b.addEventListener('click', async () => {
+        const s = subs.find(x => x.id === b.getAttribute('data-reject-upgrade'));
+        if (!await confirmAction('رفض ترقية باقة', 'سيُرفض طلب ترقية ' + s.email + ' وتبقى باقته الحالية وبياناته دون حذف.')) return;
+        await db.collection('subscriptions').doc(s.id).update({
+          upgradeRequest: Object.assign({}, s.upgradeRequest, { status: 'rejected' })
+        });
         renderOwner();
       }));
       document.querySelectorAll('[data-archive-sub]').forEach(b => b.addEventListener('click', async () => {
@@ -676,6 +1008,9 @@
       document.querySelector('.add-form').addEventListener('submit', async e => {
         e.preventDefault();
         const data = Object.fromEntries(new FormData(e.target).entries());
+        if (String(data.code || '').trim().length < 8) {
+          msg('ownerMsg', 'كود الخصم 8 أحرف على الأقل حتى لا يُخمَّن.', 'err'); return;
+        }
         try {
           const hash = await sha256(data.code);
           await db.collection('coupons').doc(hash).set({
@@ -697,7 +1032,7 @@
         <p class="sub">${emails.length} مشترك نشط. التواصل من بريدك، ولا رسائل جماعية دون موافقة المشترك على الترويج.</p>
         ${emails.length ? `<p><a class="btn secondary" href="mailto:${encodeURIComponent(emails.join(','))}">مراسلة الجميع من بريدي</a></p>
         <table><tr><th>الاسم</th><th>البريد</th><th>الحالة</th></tr>
-        ${subs.filter(s => !s.archived).map(s => `<tr><td>${esc(s.name || '--')}</td><td dir="ltr"><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></td><td>${s.status === 'active' ? 'مفعّل' : 'بانتظار الاعتماد'}</td></tr>`).join('')}</table>`
+        ${subs.filter(s => !s.archived).map(s => `<tr><td>${esc(s.username || s.name || '--')}</td><td dir="ltr">${esc(s.phone || '--')}</td><td dir="ltr"><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></td><td>${s.status === 'active' ? 'مفعّل' : 'بانتظار الاعتماد'}</td></tr>`).join('')}</table>`
         : '<p class="sub">لا يوجد مشتركون بعد.</p>'}`;
     }
   }
@@ -708,8 +1043,11 @@
     auth.onAuthStateChanged(async user => {
       state.user = user;
       updateAuthButtons();
-      if (user && !$('viewApp').classList.contains('hidden') === false) { /* لا مقاطعة لتصفح الزائر */ }
-      if (user && C.isOwner(user.email) && !$('viewOwner').classList.contains('hidden')) renderOwner();
+      if (!user) { state.routedUid = null; return; }
+      if (state.routedUid !== user.uid) {
+        state.routedUid = user.uid;
+        await routeAfterLogin();
+      }
     });
   }
   window.FinanceApp = { state, show, enterApp, renderOwner };

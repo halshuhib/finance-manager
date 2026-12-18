@@ -1,4 +1,4 @@
-/* مصروفات العائلة v4.1.0 — محرك حسابات وتحليل نقي، يعمل في المتصفح وNode للاختبار */
+/* مصروفات العائلة v4.2.0 — محرك حسابات وتحليل نقي، يعمل في المتصفح وNode للاختبار */
 (function (root) {
   'use strict';
   const OWNER_EMAIL = 'halshuhiyb@gmail.com';
@@ -87,6 +87,40 @@
     const discount = round2(base * discountPercent / 100);
     return { planId, base, discountPercent, discount, total: round2(base - discount), free: round2(base - discount) <= 0 };
   }
+
+  /* رقم جوال سعودي: يقبل 05xxxxxxxx أو 5xxxxxxxx أو +9665xxxxxxxx ويعيده بصيغة دولية */
+  function normalizeSaudiPhone(value) {
+    let s = String(value == null ? '' : value).trim()
+      .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+      .replace(/[\s\-()]/g, '');
+    if (s.startsWith('00966')) s = '+' + s.slice(2);
+    else if (s.startsWith('966')) s = '+' + s;
+    else if (/^05\d{8}$/.test(s)) s = '+966' + s.slice(1);
+    else if (/^5\d{8}$/.test(s)) s = '+966' + s;
+    return /^\+9665\d{8}$/.test(s) ? s : null;
+  }
+  function validateRegistration(form) {
+    form = form || {};
+    const username = String(form.username || form.name || '').trim();
+    const email = String(form.email || '').trim().toLowerCase();
+    const phone = normalizeSaudiPhone(form.phone);
+    if (username.length < 2) return { ok: false, error: 'اسم المستخدم إلزامي، أدخل اسمًا من حرفين على الأقل.' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'البريد الإلكتروني إلزامي وبصيغة صحيحة.' };
+    if (!phone) return { ok: false, error: 'رقم الجوال إلزامي وبصيغة سعودية صحيحة، مثال: 05xxxxxxxx.' };
+    return { ok: true, username, email, phone };
+  }
+  /* فرق الترقية: سعر الباقة الجديدة بعد الكوبون ناقص قيمة الباقة الحالية، ولا يقل عن صفر */
+  function upgradeQuote(currentPlanId, targetPlanId, pricing, coupon) {
+    const current = priceWithCoupon(currentPlanId, pricing, null);
+    const target = priceWithCoupon(targetPlanId, pricing, coupon);
+    if (!current || !target) return null;
+    const credit = Math.min(current.base, target.total);
+    return Object.assign({}, target, {
+      currentPlanId, currentBase: current.base, credit: round2(credit),
+      difference: round2(Math.max(0, target.total - credit))
+    });
+  }
+
   function isOwner(email) { return String(email || '').toLowerCase() === OWNER_EMAIL; }
   function roleOf(workspace, email) {
     if (!workspace || !workspace.members) return null;
@@ -104,8 +138,24 @@
   const MAX_TRIAL_UPLOAD_BYTES = 512 * 1024;
   function validateTrialUpload(file) {
     if (!file) return 'اختر ملف Excel أو CSV أولًا.';
+    if (/\.(xlsm|xlsb|xltm|xltx|exe|bat|cmd|ps1|js|html?)$/i.test(file.name || '')) return 'نوع الملف مرفوض أمنيًا: لا نقبل ملفات ماكرو أو ملفات تنفيذية. احفظ نسخة Excel عادية .xlsx أو CSV ثم حاول مجددًا.';
+    if (!/\.(xlsx|csv|tsv)$/i.test(file.name || '')) return 'نوع الملف غير مدعوم. اختر Excel بصيغة .xlsx أو CSV فقط.';
     if (file.size > MAX_TRIAL_UPLOAD_BYTES) return 'حجم الملف أكبر من حد التجربة 512 كيلوبايت. صغّر الملف أو احذف الصفوف والصور الزائدة، أو استخدم قالبنا الجاهز ثم حاول مجددًا.';
     return null;
+  }
+  function validateFileSignature(fileName, bytes) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+    if (/\.xlsx$/i.test(fileName || '')) {
+      return b.length > 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04
+        ? null : 'محتوى الملف لا يطابق Excel .xlsx، رُفض قبل التحليل.';
+    }
+    if (/\.(csv|tsv)$/i.test(fileName || '')) {
+      return b.includes(0) ? 'محتوى CSV غير صالح، رُفض قبل التحليل.' : null;
+    }
+    return 'نوع الملف غير مدعوم.';
+  }
+  function sanitizeText(value, maxLength) {
+    return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, maxLength || 200);
   }
   const FIELDS = ['date', 'description', 'category', 'product', 'type', 'amount', 'income', 'expense', 'debt', 'dueDate', 'quantity', 'unitPrice', 'unitCost'];
   const ALIASES = {
@@ -283,14 +333,19 @@
     return rows;
   }
   function toCSV(rows) {
-    return '﻿' + rows.map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const safeCell = c => {
+      let v = String(c == null ? '' : c);
+      if (/^[=+\-@\t\r]/.test(v) && isNaN(Number(v))) v = "'" + v; // منع حقن صيغ Excel
+      return '"' + v.replace(/"/g, '""') + '"';
+    };
+    return '﻿' + rows.map(r => r.map(safeCell).join(',')).join('\r\n');
   }
 
   const api = {
     OWNER_EMAIL, DEFAULT_PRICING, PLANS, nextSalaryDate, daysUntil, obligationsBeforeSalary,
-    familySummary, upcomingReminders, shopSummary, priceWithCoupon, isOwner, roleOf,
+    familySummary, upcomingReminders, shopSummary, priceWithCoupon, normalizeSaudiPhone, validateRegistration, upgradeQuote, isOwner, roleOf,
     canAccessWorkspace, canWriteWorkspace, approvedRevenue,
-    MAX_TRIAL_UPLOAD_BYTES, validateTrialUpload, extractDataRows,
+    MAX_TRIAL_UPLOAD_BYTES, validateTrialUpload, validateFileSignature, sanitizeText, extractDataRows,
     parseCSV, detectMapping, parseNumber, parseDate, normalizeRows, analyze, parseXLSX, toCSV
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
