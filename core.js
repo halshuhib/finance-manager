@@ -1,4 +1,4 @@
-/* مصروفات العائلة v4.0.0 — محرك حسابات وتحليل نقي، يعمل في المتصفح وNode للاختبار */
+/* مصروفات العائلة v4.1.0 — محرك حسابات وتحليل نقي، يعمل في المتصفح وNode للاختبار */
 (function (root) {
   'use strict';
   const OWNER_EMAIL = 'halshuhiyb@gmail.com';
@@ -101,14 +101,20 @@
   }
 
   /* ===== تحليل Excel/CSV داخل المتصفح ===== */
-  const FIELDS = ['date', 'description', 'category', 'product', 'type', 'amount', 'income', 'expense', 'debt', 'dueDate', 'quantity', 'unitPrice'];
+  const MAX_TRIAL_UPLOAD_BYTES = 512 * 1024;
+  function validateTrialUpload(file) {
+    if (!file) return 'اختر ملف Excel أو CSV أولًا.';
+    if (file.size > MAX_TRIAL_UPLOAD_BYTES) return 'حجم الملف أكبر من حد التجربة 512 كيلوبايت. صغّر الملف أو احذف الصفوف والصور الزائدة، أو استخدم قالبنا الجاهز ثم حاول مجددًا.';
+    return null;
+  }
+  const FIELDS = ['date', 'description', 'category', 'product', 'type', 'amount', 'income', 'expense', 'debt', 'dueDate', 'quantity', 'unitPrice', 'unitCost'];
   const ALIASES = {
-    date: ['date', 'التاريخ', 'تاريخ', 'يوم'], description: ['description', 'الوصف', 'البيان', 'العملية', 'اسم'],
+    date: ['date', 'التاريخ', 'تاريخ', 'يوم'], description: ['description', 'الوصف', 'البيان', 'العملية', 'الاسم', 'اسم'],
     category: ['category', 'الفئة', 'التصنيف', 'القسم'], product: ['product', 'المنتج', 'الصنف', 'الخدمة'],
     type: ['type', 'النوع', 'حركة'], amount: ['amount', 'المبلغ', 'القيمة', 'الإجمالي', 'الاجمالي'],
-    income: ['income', 'دخل', 'مبيعات', 'إيراد', 'ايراد', 'مدخول'], expense: ['expense', 'مصروف', 'مصروفات', 'تكلفة', 'مدفوع'],
-    debt: ['debt', 'دين', 'مستحق', 'متبقي', 'آجل', 'اجل'], dueDate: ['due', 'due date', 'تاريخ الاستحقاق', 'الاستحقاق', 'موعد السداد'],
-    quantity: ['quantity', 'qty', 'الكمية', 'عدد'], unitPrice: ['unit price', 'price', 'سعر الوحدة', 'السعر']
+    income: ['income', 'دخل', 'مبيعات', 'إجمالي المبيعات', 'إيراد', 'ايراد', 'مدخول'], expense: ['expense', 'مصروف', 'مصروفات', 'إجمالي التكلفة', 'تكلفة', 'مدفوع'],
+    debt: ['debt', 'دين', 'مستحق', 'متبقي', 'المتبقي دينًا', 'المتبقي دينا', 'آجل', 'اجل'], dueDate: ['due', 'due date', 'تاريخ الاستحقاق', 'تاريخ الانتهاء', 'الاستحقاق', 'موعد السداد'],
+    quantity: ['quantity', 'qty', 'الكمية', 'عدد'], unitPrice: ['unit price', 'price', 'سعر الوحدة', 'سعر البيع', 'السعر'], unitCost: ['unit cost', 'cost', 'تكلفة الوحدة']
   };
   const norm = s => String(s == null ? '' : s).trim().toLowerCase().replace(/[ً-ٰٟ]/g, '').replace(/\s+/g, ' ');
   function parseCSV(text) {
@@ -160,6 +166,9 @@
       const rawAmount = get('amount'), rawIncome = get('income'), rawExpense = get('expense');
       let income = parseNumber(rawIncome), expense = parseNumber(rawExpense);
       const amount = parseNumber(rawAmount);
+      const qty = parseNumber(get('quantity')), unitPrice = parseNumber(get('unitPrice')), unitCost = parseNumber(get('unitCost'));
+      if (isNaN(income) && !isNaN(qty) && !isNaN(unitPrice)) income = qty * unitPrice;
+      if (isNaN(expense) && !isNaN(qty) && !isNaN(unitCost)) expense = qty * unitCost;
       const type = norm(get('type'));
       if (isNaN(income) && isNaN(expense) && !isNaN(amount)) {
         if (/مصروف|expense|مدفوع|شراء/.test(type) || amount < 0) expense = Math.abs(amount); else income = amount;
@@ -186,6 +195,18 @@
       seen.add(key); records.push(rec);
     });
     return { records, errors };
+  }
+  function extractDataRows(rows) {
+    const all = rows || [];
+    let best = -1, bestScore = 0;
+    all.forEach((row, i) => { const score = Object.keys(detectMapping(row)).length; if (score > bestScore) { bestScore = score; best = i; } });
+    if (best < 0 || bestScore < 3) return all;
+    const out = [all[best]];
+    for (const row of all.slice(best + 1)) {
+      if (norm(row && row[0]) === 'الإجمالي' || norm(row && row[0]) === 'الاجمالي') break;
+      if ((row || []).some(x => String(x == null ? '' : x).trim() !== '')) out.push(row);
+    }
+    return out;
   }
   function analyze(records) {
     records = records || [];
@@ -231,9 +252,19 @@
     const files = await unzip(buffer), dec = new TextDecoder(), shared = [];
     const ss = files['xl/sharedStrings.xml'] ? dec.decode(files['xl/sharedStrings.xml']) : '';
     for (const m of ss.matchAll(/<si[^>]*>([\s\S]*?)<\/si>/g)) shared.push([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => xmlText(x[1])).join(''));
-    const sheetName = Object.keys(files).find(n => /^xl\/worksheets\/sheet1\.xml$/.test(n)) || Object.keys(files).find(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n));
-    if (!sheetName || !files[sheetName]) throw new Error('لا توجد ورقة بيانات في ملف Excel');
-    const xml = dec.decode(files[sheetName]), rows = [];
+    const sheetNames = Object.keys(files).filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n) && files[n]);
+    if (!sheetNames.length) throw new Error('لا توجد ورقة بيانات في ملف Excel');
+    let bestRows = null, bestScore = -1;
+    for (const sheetName of sheetNames) {
+      const parsed = parseSheetXml(dec.decode(files[sheetName]), shared);
+      const data = extractDataRows(parsed);
+      const score = Object.keys(detectMapping(data[0] || [])).length * 1000 + data.length;
+      if (score > bestScore) { bestScore = score; bestRows = data; }
+    }
+    return bestRows || [];
+  }
+  function parseSheetXml(xml, shared) {
+    const rows = [];
     for (const rm of xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) {
       const row = [];
       for (const cm of rm[1].matchAll(/<c\s+([^>]*)>([\s\S]*?)<\/c>|<c\s+([^>]*)\/>/g)) {
@@ -259,6 +290,7 @@
     OWNER_EMAIL, DEFAULT_PRICING, PLANS, nextSalaryDate, daysUntil, obligationsBeforeSalary,
     familySummary, upcomingReminders, shopSummary, priceWithCoupon, isOwner, roleOf,
     canAccessWorkspace, canWriteWorkspace, approvedRevenue,
+    MAX_TRIAL_UPLOAD_BYTES, validateTrialUpload, extractDataRows,
     parseCSV, detectMapping, parseNumber, parseDate, normalizeRows, analyze, parseXLSX, toCSV
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
