@@ -1,4 +1,4 @@
-/* مصروفات العائلة والمحل v4.2.0 — واجهة ومنطق التطبيق */
+/* مصروفات العائلة والمحل v4.3.0 — واجهة ومنطق التطبيق */
 (function () {
   'use strict';
   const C = window.FinanceCore;
@@ -45,6 +45,10 @@
     if (go === 'login') { clearMsg('authMsg'); show('Auth'); }
     if (go === 'subscribe') { clearMsg('subMsg'); renderSubscribe(); show('Subscribe'); }
   }));
+  if (window.FinanceTheme) {
+    $('themeSelect').value = window.FinanceTheme.current();
+    $('themeSelect').addEventListener('change', e => window.FinanceTheme.apply(e.target.value));
+  }
   document.querySelectorAll('.eye').forEach(b => b.addEventListener('click', () => {
     const input = $(b.getAttribute('data-eye'));
     input.type = input.type === 'password' ? 'text' : 'password';
