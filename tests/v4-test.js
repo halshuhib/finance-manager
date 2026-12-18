@@ -113,3 +113,13 @@ assert.strictEqual(upCoupon.difference, 0);
 const upPaid = C.upgradeQuote('shop-yearly', 'shop-pro', C.DEFAULT_PRICING, null);
 assert.strictEqual(upPaid.credit, 199); assert.strictEqual(upPaid.difference, 200);
 console.log('ALL V4.2 REGISTRATION/UPGRADE TESTS PASSED');
+
+// v4.4: انتهاء اشتراك وبريد داخلي
+assert.strictEqual(C.subscriptionExpiry({ planId: 'shop-free', status: 'active' }, '2026-12-18').level, 'free');
+assert.strictEqual(C.subscriptionExpiry({ planId: 'shop-yearly', status: 'active', expiresAt: '2027-01-10' }, '2026-12-18').level, 'warn30');
+assert.strictEqual(C.subscriptionExpiry({ planId: 'shop-yearly', status: 'active', expiresAt: '2026-12-25' }, '2026-12-18').level, 'warn7');
+assert.strictEqual(C.subscriptionExpiry({ planId: 'shop-yearly', status: 'active', expiresAt: '2026-12-01' }, '2026-12-18').level, 'expired');
+assert.strictEqual(C.addYearsIso('2026-12-18', 1), '2027-12-18');
+assert.strictEqual(C.validateSupportMessage('', 'رسالة طويلة').ok, false);
+assert.strictEqual(C.validateSupportMessage('دعم', 'أحتاج مساعدة').ok, true);
+console.log('ALL V4.4 EXPIRY/SUPPORT TESTS PASSED');

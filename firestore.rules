@@ -80,6 +80,30 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+
+    // البريد الداخلي والدعم: المشترك يراسل مالك المنصة ويقرأ ردوده فقط، والمالك يرد ويدير
+    match /supportMessages/{messageId} {
+      allow read: if isPlatformOwner()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.subject is string && request.resource.data.subject.size() >= 3
+        && request.resource.data.subject.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() >= 5
+        && request.resource.data.body.size() <= 2000
+        && ((request.resource.data.fromRole == 'subscriber'
+              && request.resource.data.uid == request.auth.uid
+              && request.resource.data.email == email())
+            || (isPlatformOwner() && request.resource.data.fromRole == 'owner'));
+      allow update: if isPlatformOwner()
+        || (signedIn() && resource.data.uid == request.auth.uid
+            && request.resource.data.uid == resource.data.uid
+            && request.resource.data.email == resource.data.email
+            && request.resource.data.subject == resource.data.subject
+            && request.resource.data.body == resource.data.body
+            && request.resource.data.fromRole == resource.data.fromRole);
+      allow delete: if false;
+    }
+
     // الدعوات: يقرأها المدعو، وينشئها مالك المساحة فقط
     match /invites/{inviteEmail} {
       allow read: if signedIn() && email() == inviteEmail;

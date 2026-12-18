@@ -1,4 +1,4 @@
-/* مصروفات العائلة v4.3.0 — محرك حسابات وتحليل نقي، يعمل في المتصفح وNode للاختبار */
+/* مصروفات العائلة v4.4.0 — محرك حسابات وتحليل نقي، يعمل في المتصفح وNode للاختبار */
 (function (root) {
   'use strict';
   const OWNER_EMAIL = 'halshuhiyb@gmail.com';
@@ -119,6 +119,34 @@
       currentPlanId, currentBase: current.base, credit: round2(credit),
       difference: round2(Math.max(0, target.total - credit))
     });
+  }
+
+
+  function addYearsIso(isoDate, years) {
+    const d = new Date(String(isoDate || '').slice(0, 10) + 'T00:00:00Z');
+    if (isNaN(d)) return '';
+    d.setUTCFullYear(d.getUTCFullYear() + (years || 1));
+    return iso(d);
+  }
+  function subscriptionExpiry(subscription, today) {
+    const sub = subscription || {};
+    const plan = PLANS[sub.planId];
+    if (!plan || !plan.paid) return { level: 'free', expiresAt: '', daysLeft: null, message: 'باقتك مجانية ولا تنتهي؛ رقِّ متى احتجت مزايا أكثر.' };
+    if (sub.status === 'pending') return { level: 'pending', expiresAt: sub.expiresAt || '', daysLeft: null, message: 'طلب اشتراكك المدفوع بانتظار اعتماد مالك المنصة بعد التحويل وإعلان فتح الدفع.' };
+    const expiresAt = sub.expiresAt || addYearsIso(sub.approvedAt || sub.createdAt, 1);
+    const daysLeft = expiresAt ? daysUntil(expiresAt, today) : null;
+    let level = 'ok', message = 'اشتراكك سارٍ حتى ' + expiresAt + '، باقي ' + daysLeft + ' يوم.';
+    if (daysLeft != null && daysLeft < 0) { level = 'expired'; message = 'انتهى اشتراكك في ' + expiresAt + '. جدّد أو رقِّ باقتك لاستمرار المزايا المدفوعة، وبياناتك محفوظة.'; }
+    else if (daysLeft != null && daysLeft <= 7) { level = 'warn7'; message = 'اشتراكك ينتهي خلال ' + daysLeft + ' يوم في ' + expiresAt + '. جدّد أو رقِّ الآن حتى لا تتوقف المزايا المدفوعة.'; }
+    else if (daysLeft != null && daysLeft <= 30) { level = 'warn30'; message = 'اشتراكك ينتهي خلال ' + daysLeft + ' يوم في ' + expiresAt + '. يمكنك التجديد أو الترقية من الآن.'; }
+    return { level, expiresAt, daysLeft, message };
+  }
+  function validateSupportMessage(subject, body) {
+    const cleanSubject = sanitizeText(subject, 120);
+    const cleanBody = sanitizeText(body, 2000);
+    if (cleanSubject.length < 3) return { ok: false, error: 'عنوان الرسالة إلزامي، 3 أحرف على الأقل.' };
+    if (cleanBody.length < 5) return { ok: false, error: 'نص الرسالة إلزامي، 5 أحرف على الأقل.' };
+    return { ok: true, subject: cleanSubject, body: cleanBody };
   }
 
   function isOwner(email) { return String(email || '').toLowerCase() === OWNER_EMAIL; }
@@ -343,7 +371,7 @@
 
   const api = {
     OWNER_EMAIL, DEFAULT_PRICING, PLANS, nextSalaryDate, daysUntil, obligationsBeforeSalary,
-    familySummary, upcomingReminders, shopSummary, priceWithCoupon, normalizeSaudiPhone, validateRegistration, upgradeQuote, isOwner, roleOf,
+    familySummary, upcomingReminders, shopSummary, priceWithCoupon, normalizeSaudiPhone, validateRegistration, upgradeQuote, addYearsIso, subscriptionExpiry, validateSupportMessage, isOwner, roleOf,
     canAccessWorkspace, canWriteWorkspace, approvedRevenue,
     MAX_TRIAL_UPLOAD_BYTES, validateTrialUpload, validateFileSignature, sanitizeText, extractDataRows,
     parseCSV, detectMapping, parseNumber, parseDate, normalizeRows, analyze, parseXLSX, toCSV
