@@ -73,3 +73,23 @@ assert.strictEqual(analysis.income, 1000);
 assert.strictEqual(analysis.profit, 600);
 
 console.log('ALL V4 TESTS PASSED');
+
+// حد رفع التجربة وقراءة القوالب المحمية
+assert.strictEqual(C.MAX_TRIAL_UPLOAD_BYTES, 512 * 1024);
+assert.strictEqual(C.validateTrialUpload({ size: 512 * 1024 }), null);
+assert.ok(C.validateTrialUpload({ size: 512 * 1024 + 1 }).includes('512 كيلوبايت'));
+(async () => {
+  const fs = require('fs'); const path = require('path');
+  for (const name of ['قالب-مصروفات-العائلة-20-سجل.xlsx', 'قالب-مبيعات-المحل-20-سجل.xlsx']) {
+    const buf = fs.readFileSync(path.join(__dirname, '..', 'templates', name));
+    assert.ok(buf.length < C.MAX_TRIAL_UPLOAD_BYTES, name + ' within trial limit');
+    const rows = await C.parseXLSX(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+    assert.strictEqual(rows.length, 21, name + ' header + 20 records');
+    const out = C.normalizeRows(rows, C.detectMapping(rows[0]));
+    assert.strictEqual(out.records.length, 20, name + ' records');
+    assert.strictEqual(out.errors.length, 0, name + ' errors ' + JSON.stringify(out.errors));
+    const a = C.analyze(out.records);
+    assert.ok(a.income > 0 && a.expense > 0 && a.profit !== 0, name + ' analysis');
+  }
+  console.log('ALL TEMPLATE TESTS PASSED');
+})().catch(e => { console.error(e); process.exit(1); });

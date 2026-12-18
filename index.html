@@ -33,7 +33,7 @@ section h2{font-size:28px;margin:0 0 8px}
 ul.tick{padding-inline-start:20px;color:var(--muted)}
 label{display:block;font-weight:700;margin:12px 0 4px}
 input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit}
-.passwrap{position:relative}.passwrap button{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:18px}
+.passwrap{position:relative}.passwrap input{padding-left:56px;padding-right:14px;text-align:left}.passwrap button{position:absolute;left:6px;right:auto;top:50%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;background:transparent;border:0;border-radius:999px;font-size:19px;line-height:1;z-index:2}.passwrap button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .msg{border-radius:12px;padding:12px 16px;margin:14px 0;display:none}
 .msg.err{display:block;background:#3b1420;border:1px solid var(--danger);color:#fecaca}
 .msg.ok{display:block;background:#0b2e25;border:1px solid var(--accent2);color:#a7f3d0}
@@ -67,7 +67,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 </div>
 
 <header class="top"><div class="wrap topbar">
-  <div class="logo">مصروفات <span>العائلة والمحل</span> <span class="badge">v4.0.0</span></div>
+  <div class="logo">مصروفات <span>العائلة والمحل</span> <span class="badge">v4.1.0</span></div>
   <nav class="main">
     <a href="#features">المزايا</a><a href="#free">خدمات مجانية</a><a href="#pricing">الباقات</a>
     <a href="#faq">أسئلة شائعة</a>
@@ -132,14 +132,14 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
         <p id="freeObligationsResult" class="stat">--</p>
         <button class="btn secondary" id="freeObligationsBtn">احسب المتبقي</button></div>
       <div class="card"><h3>📂 تحليل Excel تجريبي</h3>
-        <p class="sub">ارفع ملف مبيعات أو مصروفات Excel أو CSV وحلّله هنا. لا يُرفع الملف لأي خادم.</p>
+        <p class="sub">ارفع ملف مبيعات أو مصروفات Excel أو CSV وحلّله هنا. لا يُرفع الملف لأي خادم. <strong>حد التجربة: 512 كيلوبايت كحد أقصى.</strong></p>
         <input id="freeFile" type="file" accept=".xlsx,.csv,.tsv,text/csv">
         <div id="freeAnalysisResult"></div></div>
       <div class="card"><h3>⬇️ قوالب جاهزة</h3>
-        <p class="sub">قوالب CSV عربية تبدأ بها ثم تستوردها في النظام.</p>
-        <button class="btn secondary" id="tplFamily">قالب مصروفات عائلة</button>
-        <button class="btn secondary" id="tplShop">قالب مبيعات محل</button>
-        <button class="btn secondary" id="tplReminders">قالب تذكيرات</button></div>
+        <p class="sub">قوالب Excel عربية منسقة، كل قالب 20 سجلًا مثالًا وحسابات ومعادلات جاهزة مقفلة ومخفية. عدّل الخلايا الصفراء فقط ثم استورد الملف.</p>
+        <button class="btn secondary" id="tplFamily">قالب Excel مصروفات عائلة — 20 سجلًا</button>
+        <button class="btn secondary" id="tplShop">قالب Excel مبيعات محل — 20 سجلًا</button>
+        <button class="btn secondary" id="tplReminders">قالب Excel تذكيرات — 20 سجلًا</button></div>
     </div>
   </div></section>
 
@@ -242,7 +242,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 </div></div>
 
 <footer><div class="wrap">
-  مصروفات العائلة والمحل v4.0.0 — نظام عربي للعائلة والمحل الصغير.
+  مصروفات العائلة والمحل v4.1.0 — نظام عربي للعائلة والمحل الصغير.
   <br>تك الخليج يوميًا · halshuhiyb
 </div></footer>
 
@@ -251,6 +251,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="core.js"></script>
+<script src="templates-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

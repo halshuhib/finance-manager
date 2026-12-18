@@ -1,4 +1,4 @@
-/* مصروفات العائلة والمحل v4.0.0 — واجهة ومنطق التطبيق */
+/* مصروفات العائلة والمحل v4.1.0 — واجهة ومنطق التطبيق */
 (function () {
   'use strict';
   const C = window.FinanceCore;
@@ -118,15 +118,23 @@
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
     a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-  $('tplFamily').addEventListener('click', () => download('قالب-مصروفات-عائلة.csv',
-    C.toCSV([['التاريخ', 'الوصف', 'الفئة', 'النوع', 'المبلغ'], ['2026-12-18', 'مقاضي', 'منزل', 'مصروف', '450']])));
-  $('tplShop').addEventListener('click', () => download('قالب-مبيعات-محل.csv',
-    C.toCSV([['التاريخ', 'المنتج', 'الفئة', 'مبيعات', 'مصروفات'], ['2026-12-18', 'منتج أ', 'عام', '1200', '700']])));
-  $('tplReminders').addEventListener('click', () => download('قالب-تذكيرات.csv',
-    C.toCSV([['الاسم', 'النوع', 'تاريخ الانتهاء'], ['استمارة السيارة', 'سيارة', '2027-03-01']])));
+  function downloadTemplate(name) {
+    const b64 = (window.EXCEL_TEMPLATES || {})[name];
+    if (!b64) { alert('تعذر تجهيز القالب الآن، حدّث الصفحة وحاول مجددًا.'); return; }
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  $('tplFamily').addEventListener('click', () => downloadTemplate('قالب-مصروفات-العائلة-20-سجل.xlsx'));
+  $('tplShop').addEventListener('click', () => downloadTemplate('قالب-مبيعات-المحل-20-سجل.xlsx'));
+  $('tplReminders').addEventListener('click', () => downloadTemplate('قالب-التذكيرات-20-سجل.xlsx'));
   async function readSpreadsheet(file) {
+    const sizeError = C.validateTrialUpload(file);
+    if (sizeError) throw new Error(sizeError);
     if (/\.xlsx$/i.test(file.name)) return C.parseXLSX(await file.arrayBuffer());
-    return C.parseCSV(await file.text());
+    return C.extractDataRows(C.parseCSV(await file.text()));
   }
   function analysisHtml(result, errors) {
     const a = result;
@@ -513,7 +521,7 @@
     }
     if (tab === 'analysis') {
       body.innerHTML = `<h3>تحليل Excel / CSV داخل متصفحك</h3>
-        <p class="sub">الملف لا يُرفع لأي خادم. أعمدة معروفة: التاريخ، الوصف، الفئة، المنتج، المبلغ، مبيعات، مصروفات.</p>
+        <p class="sub">الملف لا يُرفع لأي خادم. <strong>حد التجربة: 512 كيلوبايت كحد أقصى.</strong> أعمدة معروفة: التاريخ، الوصف، الفئة، المنتج، المبلغ، مبيعات، مصروفات.</p>
         <input id="appFile" type="file" accept=".xlsx,.csv,.tsv,text/csv">
         <div id="appAnalysis"></div>`;
       $('appFile').addEventListener('change', async e => {
