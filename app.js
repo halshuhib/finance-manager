@@ -1,4 +1,4 @@
-/* مصروفات العائلة والمحل v4.3.0 — واجهة ومنطق التطبيق */
+/* مصروفات العائلة والمحل v4.4.0 — واجهة ومنطق التطبيق */
 (function () {
   'use strict';
   const C = window.FinanceCore;
@@ -17,7 +17,7 @@
   const state = {
     user: null, pricing: Object.assign({}, C.DEFAULT_PRICING), pricingLoaded: false,
     coupon: null, upgradeCoupon: null, profile: null, subscription: null, workspace: null, localMode: false, cloudWarned: false,
-    ownerTab: 'stats', appTab: 'home', subscribers: [], coupons: [], routedUid: null, loginFailures: 0, loginLockedUntil: 0
+    ownerTab: 'stats', appTab: 'home', subscribers: [], coupons: [], supportMessages: [], routedUid: null, loginFailures: 0, loginLockedUntil: 0
   };
 
   function show(view) {
@@ -226,8 +226,8 @@
   /* ===== الحساب والمساحة ===== */
   function emptyData(mode) {
     return mode === 'shop'
-      ? { sales: [], expenses: [], debts: [], dues: [], inventory: [], reminders: [], auditLog: [] }
-      : { salaryAmount: 0, salaryDay: 27, obligations: [], expenses: [], reminders: [], auditLog: [] };
+      ? { sales: [], expenses: [], debts: [], dues: [], inventory: [], reminders: [], auditLog: [], supportMessages: [] }
+      : { salaryAmount: 0, salaryDay: 27, obligations: [], expenses: [], reminders: [], auditLog: [], supportMessages: [] };
   }
   function localKey(email) { return 'fm4:' + String(email || '').toLowerCase(); }
   function profileOf() {
@@ -321,7 +321,8 @@
       total: price.total, totalPaid: 0,
       status: price.total === 0 ? 'active' : 'pending',
       approvedByOwner: price.total === 0 && price.base > 0 ? false : price.total === 0,
-      couponApplied: !!state.coupon, createdAt: now, updatedAt: now, archived: false
+      couponApplied: !!state.coupon, marketingOptIn: !!form.marketingOptIn, createdAt: now, updatedAt: now, archived: false,
+      expiresAt: plan.paid && price.total === 0 ? C.addYearsIso(now, 1) : ''
     };
     if (price.total === 0 && price.base > 0 && state.coupon) subscription.status = 'active';
     const workspace = {
@@ -352,7 +353,8 @@
     const form = {
       username: checked.username, name: checked.username, phone: checked.phone, email: checked.email,
       password: $('subPassword').value, mode: $('subMode').value,
-      spaceName: $('subSpaceName').value.trim(), planId: $('subPlan').value
+      spaceName: $('subSpaceName').value.trim(), planId: $('subPlan').value,
+      marketingOptIn: $('subMarketing').checked
     };
     if (!form.spaceName) { msg('subMsg', 'اسم العائلة أو المحل إلزامي.', 'err'); return; }
     const completingExisting = !!(auth.currentUser && auth.currentUser.email.toLowerCase() === form.email);
@@ -527,13 +529,21 @@
       ' · ' + profile.email + ' · الباقة: ' + planName +
       (state.localMode ? ' · وضع محلي كامل محفوظ في هذا المتصفح' : ' · محفوظ سحابيًا');
     const tabs = ws.mode === 'shop'
-      ? [['home', 'نظرة عامة'], ['sales', 'المبيعات والمصروفات'], ['debts', 'الديون والمستحقات'], ['inventory', 'المخزون'], ['analysis', 'تحليل Excel'], ['upgrade', 'ترقية الباقة'], ['members', 'الأعضاء والنسخ']]
-      : [['home', 'الراتب والمتبقي'], ['obligations', 'الالتزامات'], ['reminders', 'التذكيرات'], ['analysis', 'تحليل Excel'], ['upgrade', 'ترقية الباقة'], ['members', 'الأعضاء والنسخ']];
+      ? [['home', 'نظرة عامة'], ['sales', 'المبيعات والمصروفات'], ['debts', 'الديون والمستحقات'], ['inventory', 'المخزون'], ['analysis', 'تحليل Excel'], ['upgrade', 'ترقية وتجديد الباقة'], ['support', 'الدعم والبريد الداخلي'], ['members', 'الأعضاء والنسخ']]
+      : [['home', 'الراتب والمتبقي'], ['obligations', 'الالتزامات'], ['reminders', 'التذكيرات'], ['analysis', 'تحليل Excel'], ['upgrade', 'ترقية وتجديد الباقة'], ['support', 'الدعم والبريد الداخلي'], ['members', 'الأعضاء والنسخ']];
     $('appTabs').innerHTML = tabs.map(([id, label]) =>
       `<button data-app-tab="${id}" class="${state.appTab === id ? 'active' : ''}">${label}</button>`).join('');
     document.querySelectorAll('[data-app-tab]').forEach(b => b.addEventListener('click', () => {
       state.appTab = b.getAttribute('data-app-tab'); enterApp();
     }));
+    const expiry = C.subscriptionExpiry(state.subscription);
+    const reminder = $('subscriptionReminder');
+    reminder.className = 'msg ' + (expiry.level === 'expired' || expiry.level === 'warn7' ? 'err'
+      : expiry.level === 'warn30' || expiry.level === 'pending' ? 'info' : 'ok');
+    reminder.innerHTML = esc(expiry.message) +
+      (expiry.level !== 'free' ? ' <button class="btn secondary" id="expiryUpgradeBtn" type="button">ترقية / تجديد الآن</button>' : '');
+    const expiryBtn = $('expiryUpgradeBtn');
+    if (expiryBtn) expiryBtn.addEventListener('click', () => { state.appTab = 'upgrade'; enterApp(); });
     if (state.localMode) msg('appMsg', 'وضع محلي كامل: تستطيع عرض بياناتك وإدخالها وحفظها في هذا المتصفح الآن. الحفظ السحابي يبدأ بعد نشر قواعد المنصة مرة واحدة.', 'info');
     else if (state.subscription && state.subscription.status === 'pending')
       msg('appMsg', 'طلب اشتراكك المدفوع مسجل وبانتظار اعتماد مالك المنصة بعد التحويل وإعلان فتح الدفع. مساحتك تعمل الآن بحدود التجربة.', 'info');
@@ -734,9 +744,9 @@
       const currentPrice = C.priceWithCoupon(currentPlanId, state.pricing, null);
       const targets = Object.values(C.PLANS).filter(plan =>
         plan.mode === ws.mode && plan.paid &&
-        C.priceWithCoupon(plan.id, state.pricing, null).base > currentPrice.base);
+        C.priceWithCoupon(plan.id, state.pricing, null).base >= currentPrice.base);
       const req = state.subscription && state.subscription.upgradeRequest;
-      body.innerHTML = `<h3>ترقية الباقة</h3>
+      body.innerHTML = `<h3>ترقية وتجديد الباقة</h3>
         <div class="card"><p>باقتك الحالية: <strong>${esc(currentPlan ? currentPlan.name : currentPlanId)}</strong>
         — ${state.subscription && state.subscription.status === 'active' ? 'مفعّلة' : 'بانتظار الاعتماد'}
         ${currentPrice.base ? ' · ' + fmt(currentPrice.base) + ' / سنة' : ' · مجانية'}</p>
@@ -747,7 +757,7 @@
           <label for="upgradePlan">الباقة الجديدة</label>
           <select id="upgradePlan">${targets.map(plan => {
             const price = C.priceWithCoupon(plan.id, state.pricing, null);
-            return `<option value="${plan.id}">${esc(plan.name)} — ${fmt(price.base)} / سنة</option>`;
+            return `<option value="${plan.id}">${plan.id === currentPlanId ? 'تجديد ' : 'ترقية إلى '}${esc(plan.name)} — ${fmt(price.base)} / سنة</option>`;
           }).join('')}</select>
           <label for="upgradeCoupon">كود الخصم (اختياري)</label>
           <div style="display:flex;gap:8px">
@@ -757,15 +767,18 @@
           <p id="upgradeCouponState" class="sub">بلا خصم</p>
           <div class="card" id="upgradeSummary"></div>
           <p class="sub">لا دفع الآن قبل إعلان فتح الدفع وحسم مالك المنصة النظامي. يُسجَّل الطلب هنا، ويُفعَّل بعد التحويل واعتماد المالك. إن صار الفرق صفرًا بكود خصم متحقق تُفعَّل الترقية فورًا.</p>
-          <p><button class="btn" type="submit" style="width:100%">طلب ترقية الباقة</button></p>
+          <p><button class="btn" type="submit" style="width:100%">طلب ترقية / تجديد الباقة</button></p>
         </form>` : '<p class="sub">أنت على أعلى باقة متاحة لنوع مساحتك.</p>');
       if (targets.length) {
         const updateUpgradeSummary = () => {
-          const quote = C.upgradeQuote(currentPlanId, $('upgradePlan').value, state.pricing, state.upgradeCoupon);
+          const rawQuote = C.upgradeQuote(currentPlanId, $('upgradePlan').value, state.pricing, state.upgradeCoupon);
+          const quote = $('upgradePlan').value === currentPlanId
+            ? Object.assign({}, rawQuote, { credit: 0, difference: rawQuote.total, renewal: true })
+            : Object.assign({}, rawQuote, { renewal: false });
           $('upgradeSummary').innerHTML =
             `<p>سعر الباقة الجديدة ${quote.discount ? '<s>' + fmt(quote.base) + '</s> ' : ''}<strong>${quote.total === 0 ? 'مجاني' : fmt(quote.total)}</strong>
              ${quote.discount ? '<span class="badge ok">خصم ' + quote.discountPercent + '% مطبق</span>' : ''}</p>
-             <p class="sub">قيمة باقتك الحالية المحسوبة: ${fmt(quote.credit)} · <strong>فرق الترقية المستحق: ${quote.difference === 0 ? 'مجاني' : fmt(quote.difference)}</strong></p>`;
+             <p class="sub">${quote.renewal ? 'تجديد سنة جديدة' : 'قيمة باقتك الحالية المحسوبة: ' + fmt(quote.credit)} · <strong>${quote.renewal ? 'مبلغ التجديد' : 'فرق الترقية'} المستحق: ${quote.difference === 0 ? 'مجاني' : fmt(quote.difference)}</strong></p>`;
           return quote;
         };
         $('upgradePlan').addEventListener('change', () => {
@@ -782,7 +795,7 @@
             const snap = await db.collection('coupons').doc(hash).get();
             if (!snap.exists || snap.data().active === false) throw new Error('الكود غير صالح أو موقوف');
             const coupon = Object.assign({ applied: true }, snap.data());
-            const quote = C.upgradeQuote(currentPlanId, $('upgradePlan').value, state.pricing, coupon);
+            const quote = C.priceWithCoupon($('upgradePlan').value, state.pricing, coupon);
             if (!quote.discount) throw new Error('الكود لا ينطبق على هذه الباقة');
             state.upgradeCoupon = coupon;
             $('upgradeCouponState').textContent = 'تم تطبيق خصم ' + coupon.discountPercent + '%';
@@ -798,14 +811,14 @@
           if ($('upgradeCoupon').value.trim() && !state.upgradeCoupon) await $('applyUpgradeCouponBtn').click();
           const quote = updateUpgradeSummary();
           const target = C.PLANS[$('upgradePlan').value];
-          if (!await confirmAction('طلب ترقية الباقة',
-            'ترقية إلى «' + target.name + '» بفرق مستحق ' + fmt(quote.difference) +
+          if (!await confirmAction('طلب ترقية / تجديد الباقة',
+            (quote.renewal ? 'تجديد «' : 'ترقية إلى «') + target.name + '» بمبلغ مستحق ' + fmt(quote.difference) +
             '. لا دفع الآن؛ يُفعَّل بعد التحويل واعتماد مالك المنصة وإعلان فتح الدفع، إلا إن كان الفرق صفرًا بكود متحقق.')) return;
           const now = new Date().toISOString();
           state.subscription.upgradeRequest = {
             planId: target.id, base: quote.base, discountPercent: quote.discountPercent,
             total: quote.total, credit: quote.credit, difference: quote.difference,
-            couponApplied: !!state.upgradeCoupon,
+            couponApplied: !!state.upgradeCoupon, type: quote.renewal ? 'renewal' : 'upgrade',
             status: quote.difference === 0 ? 'approved' : 'pending', createdAt: now
           };
           if (quote.difference === 0) {
@@ -814,16 +827,102 @@
             state.subscription.discountPercent = quote.discountPercent;
             state.subscription.total = quote.total;
             state.subscription.status = 'active';
+            const expiry = C.subscriptionExpiry(state.subscription);
+            const from = expiry.expiresAt && expiry.expiresAt > todayIso() ? expiry.expiresAt : now;
+            state.subscription.expiresAt = C.addYearsIso(from, 1);
           }
           state.subscription.updatedAt = now;
-          audit('طلب ترقية باقة', target.name + ' — فرق ' + quote.difference);
+          audit(quote.renewal ? 'طلب تجديد باقة' : 'طلب ترقية باقة', target.name + ' — مبلغ ' + quote.difference);
           saveLocal(); await persistSubscription();
           state.appTab = 'upgrade'; enterApp();
           msg('appMsg', quote.difference === 0
-            ? 'تمت ترقية باقتك وتفعيلها مجانًا بكود الخصم المتحقق.'
-            : 'سُجّل طلب الترقية وحُفظ في مساحتك. لا تدفع الآن؛ التفعيل بعد التحويل واعتماد مالك المنصة وإعلان فتح الدفع.', 'ok');
+            ? 'تمت ترقية/تجديد باقتك وتفعيلها مجانًا بكود الخصم المتحقق.'
+            : 'سُجّل طلب الترقية/التجديد وحُفظ في مساحتك. لا تدفع الآن؛ التفعيل بعد التحويل واعتماد مالك المنصة وإعلان فتح الدفع.', 'ok');
         });
         updateUpgradeSummary();
+      }
+    }
+
+    if (tab === 'support') {
+      const messages = (ws.data.supportMessages || []).filter(m => !m.archivedBySubscriber)
+        .slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      const unread = messages.filter(m => m.fromRole === 'owner' && !m.readBySubscriber).length;
+      body.innerHTML = `<h3>الدعم والبريد الداخلي</h3>
+        <p class="sub">راسل مالك المنصة من داخل النظام دون بريد Google أو كلمة مروره. ${unread ? 'لديك ' + unread + ' رد غير مقروء.' : 'لا ردود غير مقروءة.'}
+        ${state.localMode ? 'رسائلك محفوظة في هذا المتصفح الآن وتُزامَن للمالك بعد نشر قواعد المنصة.' : ''}</p>
+        <form id="supportForm" class="card">
+          <label for="supportSubject">عنوان الرسالة</label>
+          <input id="supportSubject" required maxlength="120" placeholder="مثال: أحتاج مساعدة في الترقية">
+          <label for="supportBody">رسالتك لمالك المنصة</label>
+          <textarea id="supportBody" required maxlength="2000" rows="5" placeholder="اشرح طلبك دون أرقام وثائق أو كلمات مرور"></textarea>
+          <p><button class="btn" type="submit">إرسال لمالك المنصة</button></p>
+        </form>
+        <h3>رسائلي وردود مالك المنصة</h3>
+        ${messages.length ? messages.map(m => `<div class="card" style="margin-bottom:12px">
+          <p><span class="badge ${m.fromRole === 'owner' ? 'ok' : ''}">${m.fromRole === 'owner' ? 'رد مالك المنصة' : 'رسالتي للمالك'}</span>
+          ${m.fromRole === 'owner' && !m.readBySubscriber ? '<span class="badge warn">غير مقروء</span>' : ''}
+          <span class="sub">${esc(String(m.createdAt || '').slice(0, 16).replace('T', ' '))}</span></p>
+          <h4>${esc(m.subject)}</h4><p>${esc(m.body)}</p>
+          <button class="btn secondary" data-archive-support="${m.id}">أرشفة</button>
+        </div>`).join('') : '<p class="sub">لا توجد رسائل بعد. أرسل أول رسالة دعم من النموذج أعلاه.</p>'}`;
+      let marked = false;
+      messages.forEach(m => { if (m.fromRole === 'owner' && !m.readBySubscriber) { m.readBySubscriber = true; marked = true; } });
+      if (marked) { saveLocal(); persistWorkspace(); }
+      $('supportForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const checked = C.validateSupportMessage($('supportSubject').value, $('supportBody').value);
+        if (!checked.ok) { msg('appMsg', checked.error, 'err'); return; }
+        const today = todayIso();
+        const sentToday = (ws.data.supportMessages || []).filter(m =>
+          m.fromRole === 'subscriber' && String(m.createdAt || '').slice(0, 10) === today).length;
+        if (sentToday >= 10) { msg('appMsg', 'بلغت حد رسائل الدعم اليومي. انتظر رد مالك المنصة أو حاول غدًا.', 'err'); return; }
+        const profile = profileOf();
+        const message = {
+          id: uid(), threadId: uid(), uid: state.user.uid, email: profile.email,
+          username: profile.username, phone: profile.phone, mode: ws.mode,
+          subject: checked.subject, body: checked.body, fromRole: 'subscriber',
+          readByOwner: false, readBySubscriber: true,
+          archivedByOwner: false, archivedBySubscriber: false,
+          synced: false, createdAt: new Date().toISOString()
+        };
+        ws.data.supportMessages = ws.data.supportMessages || [];
+        ws.data.supportMessages.push(message);
+        audit('إرسال رسالة دعم داخلية', checked.subject);
+        saveLocal();
+        if (cloudReady) {
+          try {
+            await db.collection('supportMessages').doc(message.id).set(message);
+            message.synced = true; state.localMode = false;
+          } catch (err) { state.localMode = true; }
+        }
+        await persistWorkspace();
+        state.appTab = 'support'; enterApp();
+        msg('appMsg', message.synced
+          ? 'أُرسلت رسالتك لمالك المنصة داخل النظام.'
+          : 'حُفظت رسالتك في مساحتك بهذا المتصفح، وتُزامَن لمالك المنصة بعد نشر قواعد المنصة.', 'ok');
+      });
+      document.querySelectorAll('[data-archive-support]').forEach(b => b.addEventListener('click', async () => {
+        const message = (ws.data.supportMessages || []).find(m => m.id === b.getAttribute('data-archive-support'));
+        if (!message) return;
+        if (!await confirmAction('أرشفة رسالة', 'ستُؤرشف «' + message.subject + '» من قائمتك دون حذفها.')) return;
+        message.archivedBySubscriber = true;
+        audit('أرشفة رسالة دعم', message.subject);
+        await persistWorkspace(); enterApp();
+      }));
+      // مزامنة ردود المالك من السحابة عند توفر القواعد
+      if (cloudReady) {
+        try {
+        db.collection('supportMessages').where('uid', '==', state.user.uid).get().then(snap => {
+          let changed = false;
+          snap.docs.forEach(doc => {
+            const remote = Object.assign({ id: doc.id }, doc.data());
+            const local = (ws.data.supportMessages || []).find(m => m.id === remote.id);
+            if (!local) { ws.data.supportMessages.push(remote); changed = true; }
+            else if (remote.fromRole === 'owner' && !local.readBySubscriber) { Object.assign(local, remote); changed = true; }
+          });
+          if (changed && state.appTab === 'support') { saveLocal(); enterApp(); }
+        }).catch(() => { /* الوضع المحلي كامل حتى نشر القواعد */ });
+        } catch (e) { /* الوضع المحلي كامل حتى نشر القواعد */ }
       }
     }
     if (tab === 'members') {
@@ -896,14 +995,17 @@
     renderOwner();
   }));
   async function loadOwnerData() {
-    state.subscribers = []; state.coupons = [];
+    state.subscribers = []; state.coupons = []; state.supportMessages = [];
     if (!cloudReady) return false;
     try {
-      const [subs, coupons] = await Promise.all([
-        db.collection('subscriptions').get(), db.collection('coupons').get()
+      const [subs, coupons, messages] = await Promise.all([
+        db.collection('subscriptions').get(), db.collection('coupons').get(),
+        db.collection('supportMessages').get()
       ]);
       state.subscribers = subs.docs.map(d => Object.assign({ id: d.id }, d.data()));
       state.coupons = coupons.docs.map(d => Object.assign({ id: d.id }, d.data()));
+      state.supportMessages = messages.docs.map(d => Object.assign({ id: d.id }, d.data()))
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       return true;
     } catch (e) { return false; }
   }
@@ -920,6 +1022,7 @@
         <div class="card"><div class="sub">بانتظار الاعتماد</div><div class="stat">${ok ? pending.length : '--'}</div></div>
         <div class="card"><div class="sub">عائلات</div><div class="stat">${ok ? subs.filter(s => s.mode === 'family' && !s.archived).length : '--'}</div></div>
         <div class="card"><div class="sub">محلات</div><div class="stat">${ok ? subs.filter(s => s.mode === 'shop' && !s.archived).length : '--'}</div></div>
+        <div class="card"><div class="sub">رسائل دعم غير مقروءة</div><div class="stat">${ok ? state.supportMessages.filter(m => m.fromRole === 'subscriber' && !m.readByOwner && !m.archivedByOwner).length : '--'}</div></div>
         <div class="card"><div class="sub">إيرادات معتمدة فقط</div><div class="stat">${ok ? fmt(C.approvedRevenue(subs)) : '--'}</div></div></div>
         <p class="sub" style="margin-top:14px">لا تدخل عدّ العملاء ولا الإيرادات بصفتك مالكًا. لاستخدام النظام اشترك ببريد منفصل وكود خصم تنشئه من تبويب الكوبونات.</p>`;
     } else if (tab === 'subscribers') {
@@ -937,7 +1040,7 @@
       document.querySelectorAll('[data-approve]').forEach(b => b.addEventListener('click', async () => {
         const s = subs.find(x => x.id === b.getAttribute('data-approve'));
         if (!await confirmAction('اعتماد اشتراك', 'تأكد أنك استلمت ' + fmt(s.total) + ' من ' + s.email + ' قبل الاعتماد.')) return;
-        await db.collection('subscriptions').doc(s.id).update({ status: 'active', approvedByOwner: true, totalPaid: s.total, approvedAt: new Date().toISOString() });
+        await db.collection('subscriptions').doc(s.id).update({ status: 'active', approvedByOwner: true, totalPaid: s.total, approvedAt: new Date().toISOString(), expiresAt: C.addYearsIso(new Date().toISOString(), 1) });
         renderOwner();
       }));
       document.querySelectorAll('[data-reject]').forEach(b => b.addEventListener('click', async () => {
@@ -954,6 +1057,7 @@
           planId: req.planId, base: req.base, discountPercent: req.discountPercent,
           total: req.total, totalPaid: (Number(s.totalPaid) || 0) + Number(req.difference || 0),
           status: 'active', approvedByOwner: true,
+          expiresAt: C.addYearsIso(s.expiresAt && s.expiresAt > todayIso() ? s.expiresAt : new Date().toISOString(), 1),
           upgradeRequest: Object.assign({}, req, { status: 'approved', approvedAt: new Date().toISOString() })
         });
         renderOwner();
@@ -1030,13 +1134,66 @@
         await db.collection('coupons').doc(c.id).update({ active: c.active === false });
         renderOwner();
       }));
+
+    } else if (tab === 'messages') {
+      const messages = state.supportMessages.filter(m => !m.archivedByOwner);
+      const unread = messages.filter(m => m.fromRole === 'subscriber' && !m.readByOwner).length;
+      body.innerHTML = `<h3>البريد الداخلي والدعم</h3>
+        <p class="sub">رسائل المشتركين وردودك داخل النظام، دون كلمة مرور Google في الموقع. ${unread ? unread + ' رسالة غير مقروءة.' : 'لا رسائل غير مقروءة.'}
+        ${ok ? '' : 'تظهر الرسائل السحابية بعد نشر قواعد المنصة؛ رسائل الوضع المحلي تبقى في متصفح المشترك حتى المزامنة.'}</p>
+        ${messages.length ? messages.map(m => `<div class="card" style="margin-bottom:12px">
+          <p><span class="badge ${m.fromRole === 'owner' ? 'ok' : ''}">${m.fromRole === 'owner' ? 'ردي للمشترك' : 'رسالة مشترك'}</span>
+          ${m.fromRole === 'subscriber' && !m.readByOwner ? '<span class="badge warn">غير مقروءة</span>' : ''}
+          <span class="sub">${esc(String(m.createdAt || '').slice(0, 16).replace('T', ' '))}</span></p>
+          <p><strong>${esc(m.username || '--')}</strong> · <span dir="ltr">${esc(m.phone || '--')}</span> · <span dir="ltr">${esc(m.email || '--')}</span> · ${m.mode === 'shop' ? 'محل' : 'عائلة'}</p>
+          <h4>${esc(m.subject)}</h4><p>${esc(m.body)}</p>
+          ${m.fromRole === 'subscriber' ? `<form class="reply-form" data-reply="${m.id}">
+            <label>ردك داخل النظام</label>
+            <textarea name="body" required maxlength="2000" rows="3" placeholder="اكتب ردًا واضحًا وخطوة تالية للمشترك"></textarea>
+            <p><button class="btn" type="submit">إرسال الرد للمشترك</button></p></form>` : ''}
+          <button class="btn secondary" data-archive-owner-support="${m.id}">أرشفة</button>
+        </div>`).join('') : '<p class="sub">لا توجد رسائل دعم بعد.</p>'}`;
+      let marked = false;
+      messages.forEach(m => { if (m.fromRole === 'subscriber' && !m.readByOwner) { m.readByOwner = true; marked = true; } });
+      if (marked && cloudReady) {
+        messages.filter(m => m.fromRole === 'subscriber').forEach(m => {
+          db.collection('supportMessages').doc(m.id).update({ readByOwner: true }).catch(() => {});
+        });
+      }
+      document.querySelectorAll('.reply-form').forEach(form => form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const original = messages.find(m => m.id === form.getAttribute('data-reply'));
+        const checked = C.validateSupportMessage('رد: ' + original.subject, new FormData(form).get('body'));
+        if (!checked.ok) { msg('ownerMsg', checked.error, 'err'); return; }
+        const reply = {
+          id: uid(), threadId: original.threadId || original.id, uid: original.uid,
+          email: original.email, username: original.username || '', phone: original.phone || '',
+          mode: original.mode || 'family', subject: checked.subject, body: checked.body,
+          fromRole: 'owner', readByOwner: true, readBySubscriber: false,
+          archivedByOwner: false, archivedBySubscriber: false, synced: true,
+          createdAt: new Date().toISOString()
+        };
+        try {
+          await db.collection('supportMessages').doc(reply.id).set(reply);
+          msg('ownerMsg', 'أُرسل ردك للمشترك داخل النظام.', 'ok');
+          renderOwner();
+        } catch (err) { msg('ownerMsg', 'تعذر إرسال الرد سحابيًا: قواعد المنصة لم تُنشر بعد.', 'err'); }
+      }));
+      document.querySelectorAll('[data-archive-owner-support]').forEach(b => b.addEventListener('click', async () => {
+        const message = messages.find(m => m.id === b.getAttribute('data-archive-owner-support'));
+        if (!await confirmAction('أرشفة رسالة دعم', 'ستُؤرشف «' + message.subject + '» من بريدك الداخلي دون حذفها.')) return;
+        try {
+          await db.collection('supportMessages').doc(message.id).update({ archivedByOwner: true });
+          renderOwner();
+        } catch (err) { msg('ownerMsg', 'تعذر الأرشفة سحابيًا: قواعد المنصة لم تُنشر بعد.', 'err'); }
+      }));
     } else if (tab === 'contact') {
-      const emails = subs.filter(s => !s.archived).map(s => s.email);
+      const emails = subs.filter(s => !s.archived && s.marketingOptIn).map(s => s.email);
       body.innerHTML = `<h3>التواصل مع المشتركين</h3>
-        <p class="sub">${emails.length} مشترك نشط. التواصل من بريدك، ولا رسائل جماعية دون موافقة المشترك على الترويج.</p>
-        ${emails.length ? `<p><a class="btn secondary" href="mailto:${encodeURIComponent(emails.join(','))}">مراسلة الجميع من بريدي</a></p>
+        <p class="sub">${emails.length} مشترك وافق على الترويج. المراسلة الجماعية الترويجية للموافقين فقط، والفردية الخدمية من البريد الداخلي أو بريدك. غير الموافقين مستبعدون من الجماعية.</p>
+        ${emails.length ? `<p><a class="btn secondary" href="mailto:${encodeURIComponent(emails.join(','))}">مراسلة الموافقين على الترويج من بريدي</a></p>
         <table><tr><th>الاسم</th><th>البريد</th><th>الحالة</th></tr>
-        ${subs.filter(s => !s.archived).map(s => `<tr><td>${esc(s.username || s.name || '--')}</td><td dir="ltr">${esc(s.phone || '--')}</td><td dir="ltr"><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></td><td>${s.status === 'active' ? 'مفعّل' : 'بانتظار الاعتماد'}</td></tr>`).join('')}</table>`
+        ${subs.filter(s => !s.archived).map(s => `<tr><td>${esc(s.username || s.name || '--')}</td><td dir="ltr">${esc(s.phone || '--')}</td><td dir="ltr"><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></td><td>${s.status === 'active' ? 'مفعّل' : 'بانتظار الاعتماد'}</td><td>${s.marketingOptIn ? 'موافق' : 'غير موافق — مستبعد من الجماعية'}</td></tr>`).join('')}</table>`
         : '<p class="sub">لا يوجد مشتركون بعد.</p>'}`;
     }
   }

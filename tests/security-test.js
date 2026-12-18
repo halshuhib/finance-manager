@@ -41,4 +41,8 @@ assert.ok(rules.includes('request.resource.data.members.size() == 1'));
 for (const theme of ['sand', 'mint', 'sky', 'navy']) assert.ok(index.includes('data-theme="' + theme + '"') || index.includes('value="' + theme + '"'));
 assert.ok(index.includes('id="themeSelect"'));
 assert.ok(!/#000\b|#111827|rgba\(0,0,0|#0b1220|#111c30/.test(index));
+assert.ok(rules.includes('match /supportMessages/{messageId}'));
+assert.ok(app.includes('الدعم والبريد الداخلي'));
+assert.ok(app.includes('subscriptionReminder'));
+assert.ok(app.includes('marketingOptIn'));
 console.log('ALL SECURITY TESTS PASSED');

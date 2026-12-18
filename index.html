@@ -76,7 +76,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 </div>
 
 <header class="top"><div class="wrap topbar">
-  <div class="logo">مصروفات <span>العائلة والمحل</span> <span class="badge">v4.3.0</span></div>
+  <div class="logo">مصروفات <span>العائلة والمحل</span> <span class="badge">v4.4.0</span></div>
   <nav class="main">
     <a href="#features">المزايا</a><a href="#free">خدمات مجانية</a><a href="#pricing">الباقات</a>
     <a href="#faq">أسئلة شائعة</a>
@@ -224,6 +224,8 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
       </div>
       <p id="couponState" class="sub">بلا خصم</p>
       <div class="card" id="priceSummary"></div>
+      <label style="font-weight:600"><input id="subMarketing" type="checkbox" style="width:auto">
+      أوافق اختياريًا على رسائل ترويجية عن الباقات والمزايا. رسائل الدعم والاشتراك والانتهاء تصلك داخل النظام بصفتها خدمية.</label>
       <label style="font-weight:600"><input id="subPrivacy" type="checkbox" required style="width:auto">
       أوافق على سياسة الخصوصية وأقل بيانات: اسم المستخدم والجوال والبريد لإنشاء مساحتي والتواصل عن الاشتراك، ولا أُدخل أرقام وثائق أو صورها أو كلمات مرور بنكية. بياناتي معزولة لمساحتي، ومالك المنصة لا يقرأ بياناتي المالية، ولي التصدير والأرشفة وطلب حذف حسابي.</label>
       <p><button class="btn" type="submit" style="width:100%" id="subscribeSubmit">إنشاء الاشتراك</button></p>
@@ -236,6 +238,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
   <section>
     <h2 id="appTitle">مساحتي</h2>
     <p id="appProfile" class="sub"></p>
+    <div id="subscriptionReminder" class="msg"></div>
     <div id="appMsg" class="msg"></div>
     <div class="tabs" id="appTabs"></div>
     <div id="appBody"></div>
@@ -252,6 +255,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
       <button data-owner-tab="subscribers">المشتركون والاعتماد</button>
       <button data-owner-tab="pricing">إدارة الباقات</button>
       <button data-owner-tab="coupons">الكوبونات</button>
+      <button data-owner-tab="messages">البريد الداخلي والدعم</button>
       <button data-owner-tab="contact">التواصل</button>
     </div>
     <div id="ownerBody"></div>
@@ -267,7 +271,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 </div></div>
 
 <footer><div class="wrap">
-  مصروفات العائلة والمحل v4.3.0 — نظام عربي للعائلة والمحل الصغير.
+  مصروفات العائلة والمحل v4.4.0 — نظام عربي للعائلة والمحل الصغير.
   <br>تك الخليج يوميًا · halshuhiyb
 </div></footer>
 
