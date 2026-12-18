@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة وتحليل المصروفات المحاسبي المطور - v3.1.2</title>
+  <title>نظام إدارة وتحليل المصروفات المحاسبي المطور - v3.2.0</title>
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -64,7 +64,7 @@
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen transition-colors duration-200">
 
-  <!-- Podcast: Tak AlKhaleej v3.1.2 (public, standalone; no family data, independent of sign-in) -->
+  <!-- Podcast: Tak AlKhaleej v3.2.0 (public, standalone; no family data, independent of sign-in) -->
   <style>
     #takPodcastBar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;padding:8px 12px;background:#0f172a}
     #takPodcastBtn{font:inherit;font-size:14px;font-weight:700;color:#0f172a;background:#f59e0b;border:0;border-radius:999px;padding:7px 16px;cursor:pointer}
@@ -91,7 +91,7 @@
     <button type="button" id="takPodcastRetry" hidden>إعادة المحاولة</button>
   </div>
   <script id="takPodcastScript">
-  /*PODCAST_START v3.1.2 تك الخليج: تشغيل داخل الصفحة من صوت Spotify/Anchor.
+  /*PODCAST_START v3.2.0 تك الخليج: تشغيل داخل الصفحة من صوت Spotify/Anchor.
      يجلب latest.json المركزي عند تحميل الصفحة ويجهّز الصوت، والنقرة الأولى
      تشغّل فوراً من الحلقة المضمّنة دون انتظار الجلب ودون فتح أي موقع خارجي.
      لا تشغيل تلقائي إطلاقاً، ولا روابط خارجية: عند الخطأ رسالة وزر إعادة فقط.
@@ -262,7 +262,7 @@
           <i class="fa-solid fa-wallet"></i>
         </div>
         <h1 class="text-2xl font-bold text-white mb-1">تسجيل الدخول للنظام المالي</h1>
-        <p class="text-sm text-slate-400">نظام الميزانية والتدقيق المحاسبي الذكي <span class="text-xs text-emerald-400 font-mono font-bold">v3.1.2</span></p>
+        <p class="text-sm text-slate-400">نظام الميزانية والتدقيق المحاسبي الذكي <span class="text-xs text-emerald-400 font-mono font-bold">v3.2.0</span></p>
       </div>
 
       <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
@@ -289,7 +289,8 @@
           <button type="button" onclick="showView('recoveryView')" class="text-emerald-400 hover:text-emerald-300 font-medium">نسيت كلمة المرور؟</button>
         </div>
 
-        <div id="loginErrorMsg" class="hidden text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3 text-center"></div>
+        <div><label class="block text-sm font-semibold text-slate-300 mb-1">نوع المساحة عند إنشاء حساب جديد</label><select id="newWorkspaceMode" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white"><option value="family">🏠 عائلة</option><option value="shop">🏪 محل صغير</option></select><p class="text-[11px] text-slate-500 mt-1">للحساب الجديد فقط؛ حسابك الحالي وبياناته لا يتغيران.</p></div>
+          <div id="loginErrorMsg" class="hidden text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3 text-center"></div>
 
         <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition duration-150 shadow-lg shadow-emerald-900/30 flex items-center justify-center gap-2">
           <span>دخول للنظام</span>
@@ -331,7 +332,7 @@
             <div class="flex items-center gap-2">
               <span id="headerUserNameBadge" class="font-bold text-white text-base">حسين يوسف الشهيب</span>
               <span id="headerRoleBadge" class="text-xs px-2 py-0.5 rounded-md font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">مدير النظام</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/80 text-emerald-400 font-mono border border-slate-600">v3.1.2 محاسبي</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/80 text-emerald-400 font-mono border border-slate-600">v3.2.0 محاسبي</span>
             </div>
             <p id="headerUserSubtitle" class="text-xs text-slate-400 font-medium">محلل ومصمم نظم - إمارة المنطقة الشرقية</p>
           </div>
@@ -555,6 +556,99 @@
         </div>
       </div>
 
+      <!-- Family / Shop / Excel Analysis v3.2.0 -->
+      <section id="workspaceSection" class="bg-slate-800/90 border border-emerald-500/30 rounded-2xl p-5 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div><h3 class="font-bold text-white text-lg">مساحتي: عائلة أو محل صغير</h3>
+          <p id="workspaceMetaText" class="text-xs text-slate-400">بياناتك الحالية محفوظة كما هي. التحليل يعمل داخل متصفحك ولا يُرفع ملفك إلى السحابة.</p></div>
+          <div class="flex gap-2" role="tablist" aria-label="وضع المساحة">
+            <button id="modeFamilyBtn" onclick="setWorkspaceMode('family')" class="px-4 py-2 rounded-xl font-bold text-sm bg-emerald-600 text-white">🏠 عائلة</button>
+            <button id="modeShopBtn" onclick="setWorkspaceMode('shop')" class="px-4 py-2 rounded-xl font-bold text-sm bg-slate-700 text-slate-200">🏪 محل صغير</button>
+            <button id="modeAnalysisBtn" onclick="setWorkspaceMode('analysis')" class="px-4 py-2 rounded-xl font-bold text-sm bg-slate-700 text-slate-200">📊 تحليل Excel</button>
+          </div>
+        </div>
+        <div id="workspaceRoleBanner" class="hidden text-sm rounded-xl p-3 bg-cyan-500/10 border border-cyan-500/30 text-cyan-200"></div>
+
+        <div id="familyModePanel" class="space-y-4">
+          <div class="grid md:grid-cols-3 gap-4">
+            <div class="bg-slate-900/60 rounded-2xl p-4 border border-slate-700"><h4 class="font-bold text-white mb-2">1) الراتب والمتبقي</h4><div id="familySalaryBox" class="text-sm text-slate-300 space-y-1"></div></div>
+            <div class="bg-slate-900/60 rounded-2xl p-4 border border-slate-700"><h4 class="font-bold text-white mb-2">2) التزامات قبل الراتب</h4>
+              <label class="text-xs text-slate-400">تاريخ الراتب القادم</label><input id="nextSalaryDate" type="date" onchange="renderWorkspacePanels()" class="w-full mt-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white">
+              <div id="familyCommitmentsBox" class="text-sm text-slate-300 mt-3"></div></div>
+            <div class="bg-slate-900/60 rounded-2xl p-4 border border-slate-700"><h4 class="font-bold text-white mb-2">3) التذكيرات</h4><div id="familyRemindersBox" class="text-sm space-y-2"></div></div>
+          </div>
+          <form onsubmit="addReminder(event)" class="flex flex-wrap gap-2 items-end bg-slate-900/40 p-3 rounded-xl">
+            <label class="text-xs text-slate-400">تذكير جديد<input id="reminderTitle" required placeholder="مثال: تجديد تأمين السيارة" class="block mt-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-400">التاريخ<input id="reminderDate" type="date" required class="block mt-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white"></label>
+            <label class="text-xs text-slate-400">المبلغ المتوقع<input id="reminderAmount" type="number" min="0" step="0.01" placeholder="اختياري" class="block mt-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white"></label>
+            <button class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl font-bold text-sm">إضافة تذكير</button>
+          </form>
+        </div>
+
+        <div id="shopModePanel" class="hidden space-y-4">
+          <p class="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">تسجيل داخلي للمبيعات والسداد فقط، وليس فوترة ضريبية ZATCA. من يحتاج فاتورة رسمية يستخدم نظامه المعتمد.</p>
+          <div id="shopSummaryBox" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+          <div class="grid lg:grid-cols-2 gap-4">
+            <form onsubmit="addShopRecord(event)" class="bg-slate-900/40 p-4 rounded-xl space-y-3">
+              <h4 class="font-bold text-white">تسجيل حركة محل</h4>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="shopRecordType" class="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white"><option value="sales">مبيعات</option><option value="expenses">مصروفات</option><option value="customerDebts">دين عميل</option><option value="supplierDues">مستحق مورد</option></select>
+                <input id="shopRecordAmount" type="number" min="0.01" step="0.01" required placeholder="المبلغ" class="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white">
+                <input id="shopRecordLabel" required placeholder="الوصف / الاسم" class="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white">
+                <input id="shopRecordDate" type="date" required class="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white">
+              </div><button class="bg-emerald-600 text-white px-4 py-2 rounded-xl font-bold text-sm">حفظ الحركة</button>
+            </form>
+            <form onsubmit="addInventoryItem(event)" class="bg-slate-900/40 p-4 rounded-xl space-y-3">
+              <h4 class="font-bold text-white">مخزون بسيط وتنبيه نفاد</h4>
+              <div class="grid grid-cols-3 gap-2">
+                <input id="inventoryName" required placeholder="الصنف" class="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white">
+                <input id="inventoryQty" type="number" min="0" step="1" required placeholder="الكمية" class="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white">
+                <input id="inventoryMin" type="number" min="0" step="1" required placeholder="حد التنبيه" class="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white">
+              </div><button class="bg-cyan-700 text-white px-4 py-2 rounded-xl font-bold text-sm">حفظ الصنف</button>
+              <div id="inventoryBox" class="text-sm space-y-1"></div>
+            </form>
+          </div>
+          <div id="shopListsBox" class="grid lg:grid-cols-2 gap-4 text-sm"></div>
+        </div>
+
+        <div id="analysisModePanel" class="hidden space-y-4">
+          <div class="flex flex-wrap gap-2 items-center">
+            <label class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl font-bold text-sm cursor-pointer">استيراد Excel / CSV<input id="analysisFile" type="file" accept=".xlsx,.csv,.tsv,text/csv" class="hidden" onchange="handleAnalysisFile(event)"></label>
+            <button onclick="loadAnalysisDemo('family')" class="bg-slate-700 text-white px-4 py-2 rounded-xl font-bold text-sm">بيانات عائلة تجريبية موسومة</button>
+            <button onclick="loadAnalysisDemo('shop')" class="bg-slate-700 text-white px-4 py-2 rounded-xl font-bold text-sm">بيانات محل تجريبية موسومة</button>
+            <button onclick="clearAnalysis()" class="bg-rose-700 text-white px-4 py-2 rounded-xl font-bold text-sm">مسح التحليل</button>
+            <span id="analysisStatus" class="text-sm text-slate-300">لم يُستورد ملف بعد. لا تُحفظ بيانات التحليل ولا تُرفع.</span>
+          </div>
+          <div id="analysisProgressWrap" class="hidden h-3 bg-slate-700 rounded-full overflow-hidden"><div id="analysisProgress" class="h-full bg-emerald-400" style="width:0%"></div></div>
+          <div id="analysisMapping" class="hidden bg-slate-900/50 rounded-xl p-4"></div>
+          <div id="analysisFilters" class="hidden flex flex-wrap gap-2">
+            <input id="analysisSearch" oninput="renderAnalysis()" placeholder="بحث" class="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white">
+            <select id="analysisType" onchange="renderAnalysis()" class="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white"><option value="">كل الأنواع</option><option value="income">دخل / مبيعات</option><option value="expense">مصروفات</option><option value="debt">ديون / مستحقات</option></select>
+            <select id="analysisCategory" onchange="renderAnalysis()" class="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white"><option value="">كل الفئات</option></select>
+            <select id="analysisMonth" onchange="renderAnalysis()" class="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white"><option value="">كل الشهور</option></select>
+            <button onclick="exportAnalysisExcel()" class="bg-teal-700 text-white px-4 py-2 rounded-xl font-bold text-sm">تصدير Excel</button>
+            <button onclick="window.print()" class="bg-slate-700 text-white px-4 py-2 rounded-xl font-bold text-sm">تقرير / طباعة</button>
+          </div>
+          <div id="analysisKpis" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+          <div class="grid lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-slate-900/50 rounded-xl p-4"><h4 class="font-bold text-white mb-2">مقارنة الشهور: دخل ومصروفات وربح</h4><div class="h-64"><canvas id="analysisMonthChart"></canvas></div></div>
+            <div class="bg-slate-900/50 rounded-xl p-4"><h4 class="font-bold text-white mb-2">المصروفات حسب الفئة</h4><div class="h-64"><canvas id="analysisCategoryChart"></canvas></div></div>
+          </div>
+          <div class="grid lg:grid-cols-2 gap-4">
+            <div class="bg-slate-900/50 rounded-xl p-4"><h4 class="font-bold text-white mb-2">أفضل الفئات / المنتجات</h4><div id="analysisTopBox" class="text-sm space-y-1"></div></div>
+            <div class="bg-slate-900/50 rounded-xl p-4"><h4 class="font-bold text-white mb-2">الأخطاء والتكرار</h4><div id="analysisErrorsBox" class="text-sm space-y-1 max-h-64 overflow-auto"></div></div>
+          </div>
+          <div class="bg-slate-900/50 rounded-xl p-4 overflow-auto"><h4 class="font-bold text-white mb-2">معاينة أول 20 صفًا صالحًا</h4><div id="analysisPreview" class="text-sm"></div></div>
+        </div>
+
+        <form id="workspaceInviteForm" onsubmit="inviteWorkspaceMember(event)" class="hidden flex flex-wrap gap-2 items-end bg-slate-900/40 p-3 rounded-xl">
+          <label class="text-xs text-slate-400">دعوة عضو ببريده<input id="inviteEmail" type="email" required placeholder="name@example.com" class="block mt-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white"></label>
+          <label class="text-xs text-slate-400">الصلاحية<select id="inviteRole" class="block mt-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white"><option value="employee">موظف</option><option value="viewer">مشاهدة فقط</option></select></label>
+          <button class="bg-indigo-600 text-white px-4 py-2 rounded-xl font-bold text-sm">إرسال الدعوة داخل النظام</button>
+          <span class="text-xs text-slate-500">يدخل العضو بنفس البريد بعد إنشاء حسابه.</span>
+        </form>
+      </section>
+
       <!-- Expenses Data Table & Filters / Sorters (الفرز والفلترة المتقدمة) -->
       <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-700/80 space-y-3">
@@ -651,7 +745,7 @@
 
     <footer class="bg-slate-800/70 border-t border-slate-700/80 py-4 px-4 text-center text-xs text-slate-400 flex flex-wrap items-center justify-between max-w-7xl mx-auto w-full">
       <span>نظام إدارة وتحليل المصروفات والتنبؤ المالي الذكي &copy; 2026 - مزامنة سحابية مؤمنة عبر Google Firebase</span>
-      <span class="font-mono text-emerald-400 bg-slate-900/80 border border-slate-700 px-2 py-0.5 rounded">الإصدار المحاسبي: v3.1.2</span>
+      <span class="font-mono text-emerald-400 bg-slate-900/80 border border-slate-700 px-2 py-0.5 rounded">الإصدار المحاسبي: v3.2.0</span>
     </footer>
   </div>
 
@@ -1007,8 +1101,9 @@
   </div>
 
   <!-- JAVASCRIPT APPLICATION CORE -->
+  <script src="analysis-core.js"></script>
   <script>
-    const APP_VERSION = "v3.1.2";
+    const APP_VERSION = "v3.2.0";
 
     const firebaseConfig = {
       apiKey: "AIzaSyATcIZSxOOJoZXpDKtwuKW0a6ybJMmXDSo",
@@ -1134,9 +1229,14 @@
           };
         }
 
+        const rawFin = (rawState.userFinancials && rawState.userFinancials[uKey]) || {};
         normalized.userFinancials[uKey] = {
-          categoryBudgets: (rawState.userFinancials && rawState.userFinancials[uKey] && rawState.userFinancials[uKey].categoryBudgets) || {},
-          savingsBox: (rawState.userFinancials && rawState.userFinancials[uKey] && parseFloat(rawState.userFinancials[uKey].savingsBox)) || 0,
+          categoryBudgets: rawFin.categoryBudgets || {},
+          savingsBox: parseFloat(rawFin.savingsBox) || 0,
+          savingsGoal: rawFin.savingsGoal || null,
+          reminders: Array.isArray(rawFin.reminders) ? rawFin.reminders : [],
+          shop: rawFin.shop || { sales: [], expenses: [], customerDebts: [], supplierDues: [], inventory: [] },
+          workspaceMode: rawFin.workspaceMode === "shop" ? "shop" : "family",
           months: cleanMonths
         };
       }
@@ -1161,10 +1261,15 @@
 
     async function persistState(skipCloud = false) {
       const clean = sanitizeState(systemState);
+      if (typeof workspaceRole === "function" && workspaceKind === "workspace" && workspaceRole() === "viewer") return;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
       if (isCloudReady && authUser && !skipCloud) {
         try {
-          await db.collection("app_data").doc("production_state").set(clean);
+          if (workspaceKind === "workspace" && workspaceMeta) {
+            await db.collection("workspaces").doc(workspaceMeta.id).set({ ...workspaceMeta, state: clean, updatedAt: new Date().toISOString() });
+          } else {
+            await db.collection("app_data").doc("production_state").set(clean);
+          }
           updateCloudStatusBadge(true);
         } catch (err) {
           console.error("Cloud push failed:", err);
@@ -1173,30 +1278,75 @@
       }
     }
 
-    function initCloudListener() {
+    async function initCloudListener() {
       if (!isCloudReady || !authUser || cloudUnsubscribe) return;
-      cloudUnsubscribe = db.collection("app_data").doc("production_state").onSnapshot(async (doc) => {
-        if (doc.exists) {
-          const raw = doc.data();
-          const hadSecrets = JSON.stringify(raw).includes('"password"') || JSON.stringify(raw).includes('"securityKey"');
-          const normalized = normalizeStateStructure(raw);
-          if (normalized) {
-            systemState = normalized;
-            linkAuthUser(authUser);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizeState(systemState)));
-            updateCloudStatusBadge(true);
-            renderApp();
-            if (hadSecrets) await persistState();
-          }
-        } else {
+      const email = (authUser.email || "").toLowerCase();
+      let legacyDoc = null, legacyDenied = false;
+      try { legacyDoc = await db.collection("app_data").doc("production_state").get(); }
+      catch (e) { legacyDenied = true; }
+      const legacyUsers = legacyDoc && legacyDoc.exists ? (legacyDoc.data().users || {}) : {};
+      const isLegacyMember = email === ADMIN_EMAIL || Object.values(legacyUsers).some(u => (u.email || "").toLowerCase() === email) || email in legacyUsers;
+      if (!legacyDenied && (isLegacyMember || (email === ADMIN_EMAIL && !legacyDoc.exists))) {
+        workspaceKind = "legacy"; workspaceMeta = null;
+        cloudUnsubscribe = db.collection("app_data").doc("production_state").onSnapshot(async (doc) => {
+          if (doc.exists) {
+            const raw = doc.data();
+            const hadSecrets = JSON.stringify(raw).includes('"password"') || JSON.stringify(raw).includes('"securityKey"');
+            const normalized = normalizeStateStructure(raw);
+            if (normalized) {
+              systemState = normalized; linkAuthUser(authUser);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizeState(systemState)));
+              updateCloudStatusBadge(true); renderApp();
+              if (hadSecrets) await persistState();
+            }
+          } else { linkAuthUser(authUser); await persistState(); renderApp(); }
+        }, (err) => { console.warn("Cloud Sync warning:", err); updateCloudStatusBadge(false); });
+        return;
+      }
+      // Isolated workspace for a self-registered family/shop. Requires updated firestore.rules deployed.
+      try {
+        let workspaceId = authUser.uid;
+        try {
+          const invite = await db.collection("invites").doc(email).get();
+          if (invite.exists && invite.data().workspaceId) workspaceId = invite.data().workspaceId;
+        } catch (e) { /* no invite */ }
+        const ref = db.collection("workspaces").doc(workspaceId);
+        const snap = await ref.get();
+        if (!snap.exists) {
+          if (workspaceId !== authUser.uid) throw new Error("invite-workspace-missing");
+          const mode = document.getElementById("newWorkspaceMode")?.value || "family";
+          workspaceMeta = FinanceAnalysis.createWorkspace(authUser.uid, email, mode);
+          systemState = normalizeStateStructure(workspaceMeta.state) || JSON.parse(JSON.stringify(initialDefaultState));
           linkAuthUser(authUser);
-          await persistState();
-          renderApp();
+          ensureWorkspaceExtras(getCurrentUserData()).workspaceMode = mode;
+          workspaceKind = "workspace";
+          await ref.set({ ...workspaceMeta, state: sanitizeState(systemState), updatedAt: new Date().toISOString() });
+        } else {
+          const data = snap.data();
+          if (!FinanceAnalysis.canAccess(data, email)) throw new Error("not-a-member");
+          workspaceMeta = { id: workspaceId, ownerUid: data.ownerUid, mode: data.mode, name: data.name, members: data.members || {}, createdAt: data.createdAt };
+          workspaceKind = "workspace";
         }
-      }, (err) => {
-        console.warn("Cloud Sync warning:", err);
-        updateCloudStatusBadge(false);
-      });
+        cloudUnsubscribe = ref.onSnapshot((doc) => {
+          if (!doc.exists) return;
+          const data = doc.data();
+          workspaceMeta = { id: workspaceId, ownerUid: data.ownerUid, mode: data.mode, name: data.name, members: data.members || {}, createdAt: data.createdAt };
+          const normalized = normalizeStateStructure(data.state || {});
+          if (normalized) {
+            systemState = normalized; linkAuthUser(authUser);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizeState(systemState)));
+            updateCloudStatusBadge(true); renderApp();
+          }
+        }, (err) => { console.warn("Workspace sync warning:", err); updateCloudStatusBadge(false); });
+      } catch (err) {
+        console.warn("Workspace unavailable:", err);
+        document.getElementById("appContainer").classList.add("hidden");
+        document.getElementById("authContainer").classList.remove("hidden");
+        showView("loginCard");
+        const errBox = document.getElementById("loginErrorMsg");
+        errBox.textContent = "حسابك أُنشئ، لكن مساحتك المعزولة لم تُفعّل بعد في قواعد قاعدة البيانات. لم تُمس بيانات أي عائلة أخرى. يحتاج مالك المنصة نشر قواعد العزل الجديدة مرة واحدة.";
+        errBox.classList.remove("hidden");
+      }
     }
 
     function linkAuthUser(user) {
@@ -1428,6 +1578,11 @@
       applyTableFilters();
       updateCharts(activeMonthKey);
       renderInsights(activeMonthKey, summary);
+      if (typeof renderWorkspacePanels === "function") {
+        const savedMode = ensureWorkspaceExtras(getCurrentUserData()).workspaceMode;
+        if (currentWorkspaceMode !== "analysis" && currentWorkspaceMode !== savedMode) setWorkspaceMode(savedMode);
+        else renderWorkspacePanels();
+      }
     }
 
     function populateMonthDropdown(selectedKey) {
@@ -2405,6 +2560,243 @@
         input.type = "password";
         icon.className = "fa-regular fa-eye";
       }
+    }
+
+    // ===== v3.2.0 Family / Shop / Excel analysis =====
+    let workspaceMeta = null;
+    let workspaceKind = "legacy"; // legacy = Hussein existing production_state; workspace = isolated doc
+    let currentWorkspaceMode = "family";
+    let analysisState = { rows: null, headers: [], mapping: {}, records: [], errors: [], source: "" };
+    let analysisCharts = {};
+    const ANALYSIS_FIELD_LABELS = {date:"التاريخ",description:"الوصف",category:"الفئة",product:"المنتج",type:"النوع",amount:"المبلغ",income:"الدخل/المبيعات",expense:"المصروفات",debt:"الدين/المستحق",dueDate:"تاريخ الاستحقاق",quantity:"الكمية",unitPrice:"سعر الوحدة"};
+
+    function ensureWorkspaceExtras(uData) {
+      uData.reminders = Array.isArray(uData.reminders) ? uData.reminders : [];
+      uData.shop = uData.shop || {};
+      ["sales","expenses","customerDebts","supplierDues","inventory"].forEach(k => { if (!Array.isArray(uData.shop[k])) uData.shop[k] = []; });
+      uData.workspaceMode = uData.workspaceMode === "shop" ? "shop" : "family";
+      return uData;
+    }
+    function workspaceRole() {
+      if (workspaceKind !== "workspace" || !workspaceMeta || !authUser) return getCurrentUser().role === "admin" ? "owner" : "employee";
+      return FinanceAnalysis.roleOf(workspaceMeta, authUser.email) || "viewer";
+    }
+    function canWriteWorkspace() { return workspaceRole() !== "viewer"; }
+    function setWorkspaceMode(mode) {
+      currentWorkspaceMode = mode;
+      ["family","shop","analysis"].forEach(m => {
+        document.getElementById(m + "ModePanel").classList.toggle("hidden", m !== mode);
+        const b = document.getElementById("mode" + m[0].toUpperCase() + m.slice(1) + "Btn");
+        b.className = "px-4 py-2 rounded-xl font-bold text-sm " + (m === mode ? "bg-emerald-600 text-white" : "bg-slate-700 text-slate-200");
+      });
+      if (mode !== "analysis") {
+        const u = ensureWorkspaceExtras(getCurrentUserData());
+        if (u.workspaceMode !== mode && canWriteWorkspace()) { u.workspaceMode = mode; persistState(); }
+      }
+      renderWorkspacePanels();
+    }
+    function nextSalaryDefault() {
+      const d = new Date(); let y = d.getFullYear(), m = d.getMonth();
+      if (d.getDate() > 27) { m++; if (m > 11) { m = 0; y++; } }
+      return `${y}-${String(m+1).padStart(2,"0")}-27`;
+    }
+    function renderWorkspacePanels() {
+      const section = document.getElementById("workspaceSection"); if (!section || !systemState) return;
+      const uData = ensureWorkspaceExtras(getCurrentUserData());
+      const monthKey = getSelectedMonthKey(); const summary = calculateMonthSummary(monthKey);
+      const role = workspaceRole();
+      const meta = document.getElementById("workspaceMetaText");
+      meta.textContent = workspaceKind === "workspace"
+        ? `مساحة معزولة: ${workspaceMeta.name || ""} — دورك ${role === "owner" ? "مالك" : role === "employee" ? "موظف" : "مشاهدة فقط"}. التحليل داخل متصفحك ولا يُرفع ملفك.`
+        : "بيانات عائلتك الحالية محفوظة في مسارها السابق كما هي. التحليل داخل متصفحك ولا يُرفع ملفك إلى السحابة.";
+      const banner = document.getElementById("workspaceRoleBanner");
+      if (role === "viewer") { banner.textContent = "أنت في وضع مشاهدة فقط؛ يمكنك التحليل والتصدير ولا يمكنك تعديل بيانات المساحة."; banner.classList.remove("hidden"); }
+      else banner.classList.add("hidden");
+      document.getElementById("workspaceInviteForm").classList.toggle("hidden", !(workspaceKind === "workspace" && role === "owner"));
+      document.getElementById("workspaceInviteForm").classList.toggle("flex", workspaceKind === "workspace" && role === "owner");
+      const salaryInput = document.getElementById("nextSalaryDate");
+      if (!salaryInput.value) salaryInput.value = nextSalaryDefault();
+      const days = Math.max(0, Math.ceil((new Date(salaryInput.value) - new Date(new Date().toISOString().slice(0,10))) / 86400000));
+      document.getElementById("familySalaryBox").innerHTML =
+        `<div class="flex justify-between"><span>دخل الشهر</span><b class="text-emerald-300">${formatMoney(summary.actualMonthIncome)} ر.س</b></div>
+         <div class="flex justify-between"><span>المتبقي النقدي</span><b class="${summary.cashSurplus>=0?'text-cyan-300':'text-rose-400'}">${formatMoney(summary.cashSurplus)} ر.س</b></div>
+         <div class="flex justify-between"><span>حتى الراتب القادم</span><b class="text-white">${days} يوم</b></div>`;
+      const today = new Date().toISOString().slice(0,10);
+      const reminderCommitments = uData.reminders.filter(r => r.date >= today && r.date <= salaryInput.value).reduce((s,r)=>s+(parseFloat(r.amount)||0),0);
+      const analysisCommitments = analysisState.records.length ? FinanceAnalysis.analyze(analysisState.records,{today,salaryDate:salaryInput.value}).commitmentsBeforeSalary : null;
+      document.getElementById("familyCommitmentsBox").innerHTML =
+        `<div class="flex justify-between"><span>ديون وبطاقات الشهر</span><b class="text-amber-300">${formatMoney(summary.debtSpent)} ر.س</b></div>
+         <div class="flex justify-between"><span>تذكيرات بمبلغ قبل الراتب</span><b class="text-white">${formatMoney(reminderCommitments)} ر.س</b></div>
+         <div class="flex justify-between"><span>من ملف Excel المستورد</span><b class="text-white">${analysisCommitments===null?"--":formatMoney(analysisCommitments)+" ر.س"}</b></div>
+         <p class="text-xs text-slate-500">لا تُحتسب التذكيرات بلا مبلغ، ولا توجد قيمة مفترضة.</p>`;
+      const upcoming = FinanceAnalysis.upcomingReminders(uData.reminders, today, 90);
+      document.getElementById("familyRemindersBox").innerHTML = upcoming.length ? upcoming.slice(0,8).map(r =>
+        `<div class="flex justify-between gap-2 bg-slate-800 rounded-lg px-3 py-2"><span>${escapeHtml(r.title)}<span class="block text-xs text-slate-500">${escapeHtml(r.date)}${r.amount?" — "+formatMoney(r.amount)+" ر.س":""}</span></span>
+        ${canWriteWorkspace()?`<button onclick="archiveReminder('${r.id}')" class="text-rose-300 text-xs font-bold">أرشفة</button>`:""}</div>`).join("")
+        : '<p class="text-slate-500">لا تذكيرات قادمة. أضف تاريخ انتهاء وثيقة أو فاتورة أو اشتراك.</p>';
+      renderShopPanel(uData);
+      applyRolePermissions();
+    }
+    function applyRolePermissions() {
+      if (workspaceRole() !== "viewer") return;
+      document.querySelectorAll("#workspaceSection input,#workspaceSection select,#workspaceSection button").forEach(el => {
+        if (el.closest("#analysisModePanel") || el.id.startsWith("mode")) return;
+        el.disabled = true; el.classList.add("opacity-50");
+      });
+    }
+    async function addReminder(e) {
+      e.preventDefault(); if (!canWriteWorkspace()) return alert("وضع المشاهدة فقط لا يسمح بالتعديل.");
+      const u = ensureWorkspaceExtras(getCurrentUserData());
+      u.reminders.push({id:"rem_"+Date.now(),title:document.getElementById("reminderTitle").value.trim(),date:document.getElementById("reminderDate").value,amount:parseFloat(document.getElementById("reminderAmount").value)||0,archived:false});
+      e.target.reset(); await persistState(); renderWorkspacePanels();
+    }
+    async function archiveReminder(id) {
+      if (!canWriteWorkspace() || !confirm("أرشفة هذا التذكير؟ لن يظهر في القادمة.")) return;
+      const u = ensureWorkspaceExtras(getCurrentUserData()); const r = u.reminders.find(x=>x.id===id); if (r) r.archived = true;
+      u.reminders = u.reminders.filter(x=>!x.archived); await persistState(); renderWorkspacePanels();
+    }
+    function renderShopPanel(uData) {
+      const s = FinanceAnalysis.summarizeShop(uData.shop);
+      const card=(l,v,c)=>`<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700"><div class="text-[11px] text-slate-400">${l}</div><div class="font-bold ${c}">${formatMoney(v)} ر.س</div></div>`;
+      document.getElementById("shopSummaryBox").innerHTML = card("المبيعات",s.sales,"text-emerald-300")+card("المصروفات",s.expenses,"text-rose-300")+card("الربح الداخلي",s.profit,s.profit>=0?"text-cyan-300":"text-rose-400")+card("ديون عملاء",s.customerDebt,"text-amber-300")+card("مستحقات موردين",s.supplierDue,"text-amber-300");
+      document.getElementById("inventoryBox").innerHTML = uData.shop.inventory.length ? uData.shop.inventory.map(i =>
+        `<div class="flex justify-between bg-slate-800 rounded-lg px-3 py-2"><span>${escapeHtml(i.name)}</span><b class="${(+i.quantity)<=(+i.minQuantity)?'text-rose-400':'text-emerald-300'}">${i.quantity} / حد ${i.minQuantity}${(+i.quantity)<=(+i.minQuantity)?" ⚠ نفاد قريب":""}</b></div>`).join("")
+        : '<p class="text-slate-500">لا أصناف مخزون بعد.</p>';
+      const list=(title,items)=>`<div class="bg-slate-900/40 rounded-xl p-4"><h4 class="font-bold text-white mb-2">${title}</h4>${items.length?items.slice(-8).reverse().map(x=>`<div class="flex justify-between py-1 border-b border-slate-800"><span>${escapeHtml(x.label||x.name||"")} <span class="text-xs text-slate-500">${escapeHtml(x.date||"")}</span></span><b>${formatMoney(x.amount)} ر.س</b></div>`).join(""):'<p class="text-slate-500">لا سجلات بعد.</p>'}</div>`;
+      document.getElementById("shopListsBox").innerHTML = list("آخر المبيعات والمصروفات",[...uData.shop.sales.map(x=>({...x,label:"بيع: "+x.label})),...uData.shop.expenses.map(x=>({...x,label:"مصروف: "+x.label}))].sort((a,b)=>(a.date||"").localeCompare(b.date||"")))
+        + list("ديون العملاء ومستحقات الموردين",[...uData.shop.customerDebts.map(x=>({...x,label:"عميل: "+x.label})),...uData.shop.supplierDues.map(x=>({...x,label:"مورد: "+x.label}))]);
+      const dateInput=document.getElementById("shopRecordDate"); if(dateInput&&!dateInput.value)dateInput.value=new Date().toISOString().slice(0,10);
+    }
+    async function addShopRecord(e) {
+      e.preventDefault(); if (!canWriteWorkspace()) return alert("وضع المشاهدة فقط لا يسمح بالتعديل.");
+      const u=ensureWorkspaceExtras(getCurrentUserData()); const type=document.getElementById("shopRecordType").value;
+      u.shop[type].push({id:"shop_"+Date.now(),label:document.getElementById("shopRecordLabel").value.trim(),amount:parseFloat(document.getElementById("shopRecordAmount").value)||0,date:document.getElementById("shopRecordDate").value,settled:false});
+      e.target.reset(); await persistState(); renderWorkspacePanels();
+    }
+    async function addInventoryItem(e) {
+      e.preventDefault(); if (!canWriteWorkspace()) return alert("وضع المشاهدة فقط لا يسمح بالتعديل.");
+      const u=ensureWorkspaceExtras(getCurrentUserData()); const name=document.getElementById("inventoryName").value.trim();
+      const existing=u.shop.inventory.find(i=>i.name===name);
+      const data={name,quantity:parseFloat(document.getElementById("inventoryQty").value)||0,minQuantity:parseFloat(document.getElementById("inventoryMin").value)||0};
+      if(existing)Object.assign(existing,data);else u.shop.inventory.push({id:"inv_"+Date.now(),...data});
+      e.target.reset(); await persistState(); renderWorkspacePanels();
+    }
+    async function inviteWorkspaceMember(e) {
+      e.preventDefault(); if (!(workspaceKind==="workspace"&&workspaceRole()==="owner")) return;
+      const email=document.getElementById("inviteEmail").value.trim().toLowerCase(); const role=document.getElementById("inviteRole").value;
+      if(!confirm(`دعوة ${email} بصلاحية ${role==="employee"?"موظف":"مشاهدة فقط"} إلى مساحتك؟`))return;
+      try {
+        workspaceMeta.members[email]=role;
+        await db.collection("invites").doc(email).set({email,workspaceId:workspaceMeta.id,role,invitedBy:authUser.email,createdAt:new Date().toISOString()});
+        await persistState(); alert("حُفظت الدعوة. يدخل العضو بنفس البريد بعد إنشاء حسابه."); e.target.reset(); renderWorkspacePanels();
+      } catch(err){ alert("تعذرت الدعوة: قد تحتاج قواعد العزل الجديدة للنشر أولًا."); }
+    }
+    function setAnalysisStatus(msg,pct) {
+      document.getElementById("analysisStatus").textContent=msg;
+      const wrap=document.getElementById("analysisProgressWrap"); wrap.classList.toggle("hidden",pct==null);
+      if(pct!=null)document.getElementById("analysisProgress").style.width=Math.min(100,pct)+"%";
+    }
+    async function handleAnalysisFile(event) {
+      const file=event.target.files[0]; if(!file)return;
+      try {
+        setAnalysisStatus("جارٍ قراءة الملف داخل متصفحك…",10);
+        let rows;
+        if(/\.xlsx$/i.test(file.name)) rows=await FinanceAnalysis.parseXLSX(await file.arrayBuffer());
+        else rows=FinanceAnalysis.parseCSV(await file.text());
+        await loadAnalysisRows(rows,file.name);
+      } catch(err){ setAnalysisStatus("تعذر الاستيراد: "+err.message,null); alert("تعذر استيراد الملف. تحقق أنه Excel .xlsx أو CSV، أو احفظه CSV وحاول مجددًا."); }
+      finally{event.target.value="";}
+    }
+    async function loadAnalysisRows(rows,source) {
+      if(!rows||rows.length<2)throw new Error("الملف لا يحتوي صف عناوين وبيانات");
+      analysisState.rows=rows; analysisState.source=source;
+      analysisState.headers=(rows[0]||[]).map(x=>String(x==null?"":x).trim());
+      analysisState.mapping=FinanceAnalysis.detectMapping(analysisState.headers);
+      renderAnalysisMapping();
+      await processAnalysisInChunks();
+    }
+    function renderAnalysisMapping() {
+      const box=document.getElementById("analysisMapping"); box.classList.remove("hidden");
+      box.innerHTML='<h4 class="font-bold text-white mb-2">ربط الأعمدة — راجع ثم طبّق</h4><div class="grid grid-cols-2 lg:grid-cols-4 gap-2">'+
+        FinanceAnalysis.FIELDS.map(f=>`<label class="text-xs text-slate-400">${ANALYSIS_FIELD_LABELS[f]}<select id="map_${f}" class="block w-full mt-1 bg-slate-800 border border-slate-600 rounded-lg px-2 py-2 text-white"><option value="">— غير موجود —</option>${analysisState.headers.map((h,i)=>`<option value="${i}" ${analysisState.mapping[f]===i?"selected":""}>${escapeHtml(h||("عمود "+(i+1)))}</option>`).join("")}</select></label>`).join("")+
+        '</div><button onclick="applyAnalysisMapping()" class="mt-3 bg-emerald-600 text-white px-4 py-2 rounded-xl font-bold text-sm">تطبيق الربط والتحليل</button>';
+    }
+    async function applyAnalysisMapping() {
+      const m={}; FinanceAnalysis.FIELDS.forEach(f=>{const v=document.getElementById("map_"+f).value;if(v!=="")m[f]=Number(v);});
+      analysisState.mapping=m; await processAnalysisInChunks();
+    }
+    async function processAnalysisInChunks() {
+      const rows=analysisState.rows; const chunk=1000; let records=[],errors=[];
+      for(let start=1;start<rows.length;start+=chunk){
+        const part=[rows[0],...rows.slice(start,start+chunk)];
+        const out=FinanceAnalysis.normalizeRows(part,analysisState.mapping);
+        records=records.concat(out.records.map(r=>({...r,row:r.row+start-1})));
+        errors=errors.concat(out.errors.map(e=>({...e,row:e.row+start-1})));
+        setAnalysisStatus(`جارٍ تحليل ${Math.min(rows.length-1,start+chunk-1)} من ${rows.length-1} صف…`,Math.min(100,(start+chunk)/rows.length*100));
+        await new Promise(r=>setTimeout(r,0));
+      }
+      // duplicate check across chunks
+      const seen=new Map(),unique=[];
+      records.forEach(r=>{const k=[r.date,r.description,r.category,r.product,r.amount].join("|");if(seen.has(k))errors.push({row:r.row,reasons:["مكرر للصف "+seen.get(k)],values:[]});else{seen.set(k,r.row);unique.push(r);}});
+      analysisState.records=unique; analysisState.errors=errors.sort((a,b)=>a.row-b.row);
+      populateAnalysisFilters(); setAnalysisStatus(`اكتمل: ${unique.length} صف صالح، ${errors.length} صف بأخطاء/تكرار من ${analysisState.source}. لم يُرفع الملف ولم يُحفظ.`,null);
+      document.getElementById("analysisFilters").classList.remove("hidden"); document.getElementById("analysisFilters").classList.add("flex");
+      renderAnalysis(); renderWorkspacePanels();
+    }
+    function populateAnalysisFilters() {
+      const fill=(id,vals)=>{const el=document.getElementById(id);const cur=el.value;el.innerHTML='<option value="">'+(id==="analysisCategory"?"كل الفئات":"كل الشهور")+'</option>'+vals.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");el.value=cur;};
+      fill("analysisCategory",[...new Set(analysisState.records.map(r=>r.category))].sort());
+      fill("analysisMonth",[...new Set(analysisState.records.map(r=>r.date.slice(0,7)))].sort());
+    }
+    function currentAnalysisRecords() {
+      return FinanceAnalysis.filterRecords(analysisState.records,{search:document.getElementById("analysisSearch")?.value,type:document.getElementById("analysisType")?.value,category:document.getElementById("analysisCategory")?.value,month:document.getElementById("analysisMonth")?.value});
+    }
+    function renderAnalysis() {
+      const records=currentAnalysisRecords(); const salaryDate=document.getElementById("nextSalaryDate")?.value||null;
+      const a=FinanceAnalysis.analyze(records,{salaryDate});
+      const card=(l,v,c)=>`<div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700"><div class="text-[11px] text-slate-400">${l}</div><div class="font-bold ${c}">${v}</div></div>`;
+      document.getElementById("analysisKpis").innerHTML=card("صفوف صالحة",a.count,"text-white")+card("دخل / مبيعات",formatMoney(a.income)+" ر.س","text-emerald-300")+card("مصروفات",formatMoney(a.expense)+" ر.س","text-rose-300")+card("ربح / فائض",formatMoney(a.profit)+" ر.س",a.profit>=0?"text-cyan-300":"text-rose-400")+card("ديون والتزامات",formatMoney(a.debt)+" ر.س","text-amber-300");
+      const top=(title,items)=>`<div class="font-bold text-slate-200">${title}</div>`+(items.length?items.slice(0,8).map(x=>`<div class="flex justify-between"><span>${escapeHtml(x.name)}</span><b>${formatMoney(x.total)} ر.س</b></div>`).join(""):'<p class="text-slate-500">لا بيانات.</p>');
+      document.getElementById("analysisTopBox").innerHTML=top("أفضل منتجات / مصادر دخل",a.byProduct)+top("أكبر فئات مصروفات",a.byCategory);
+      document.getElementById("analysisErrorsBox").innerHTML=analysisState.errors.length?analysisState.errors.slice(0,100).map(e=>`<div class="bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">صف ${e.row}: ${escapeHtml(e.reasons.join("، "))}</div>`).join("")+(analysisState.errors.length>100?`<p class="text-slate-400">و${analysisState.errors.length-100} خطأ آخر في التصدير.</p>`:""):'<p class="text-emerald-300">لا أخطاء ولا تكرار.</p>';
+      document.getElementById("analysisPreview").innerHTML=records.length?'<table class="w-full text-right"><thead><tr class="text-slate-400"><th>التاريخ</th><th>الوصف</th><th>الفئة</th><th>النوع</th><th>المبلغ</th><th>الاستحقاق</th></tr></thead><tbody>'+records.slice(0,20).map(r=>`<tr class="border-t border-slate-800"><td>${r.date}</td><td>${escapeHtml(r.description)}</td><td>${escapeHtml(r.category)}</td><td>${r.type==="income"?"دخل":r.type==="expense"?"مصروف":"دين"}</td><td>${formatMoney(r.amount)}</td><td>${r.dueDate||"--"}</td></tr>`).join("")+'</tbody></table>':'<p class="text-slate-500">لا صفوف مطابقة للفلاتر.</p>';
+      drawAnalysisCharts(a);
+    }
+    function drawAnalysisCharts(a) {
+      if(typeof Chart==="undefined")return;
+      const mk=(id,cfg)=>{const el=document.getElementById(id);if(!el)return;if(analysisCharts[id])analysisCharts[id].destroy();analysisCharts[id]=new Chart(el,cfg);};
+      mk("analysisMonthChart",{type:"bar",data:{labels:a.months.map(m=>m.month),datasets:[{label:"دخل",data:a.months.map(m=>m.income),backgroundColor:"#10b981"},{label:"مصروفات",data:a.months.map(m=>m.expense),backgroundColor:"#f43f5e"},{type:"line",label:"ربح",data:a.months.map(m=>m.profit),borderColor:"#22d3ee",backgroundColor:"#22d3ee"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#cbd5e1"}}},scales:{x:{ticks:{color:"#94a3b8"}},y:{ticks:{color:"#94a3b8"}}}}});
+      mk("analysisCategoryChart",{type:"doughnut",data:{labels:a.byCategory.slice(0,8).map(x=>x.name),datasets:[{data:a.byCategory.slice(0,8).map(x=>x.total),backgroundColor:["#10b981","#06b6d4","#f59e0b","#f43f5e","#8b5cf6","#84cc16","#ec4899","#64748b"]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{color:"#cbd5e1"}}}}});
+    }
+    function loadAnalysisDemo(kind) {
+      const rows=kind==="shop"
+        ? [["التاريخ","الوصف","الفئة","المنتج","النوع","المبلغ","تاريخ الاستحقاق"],
+           ["2026-11-03","بيع قهوة","مبيعات","قهوة","مبيعات",4200,""],["2026-11-10","بيع شاي","مبيعات","شاي","مبيعات",1800,""],
+           ["2026-11-12","إيجار محل","تشغيل","إيجار","مصروفات",2500,""],["2026-12-02","بيع قهوة","مبيعات","قهوة","مبيعات",5100,""],
+           ["2026-12-05","دين عميل تجريبي","عملاء","قهوة","دين",650,"2026-12-24"],["2026-12-06","مستحق مورد تجريبي","موردون","حليب","دين",900,"2026-12-25"],
+           ["2026-12-07","صف خاطئ تجريبي","تشغيل","","مصروفات","ثلاثمائة",""]]
+        : [["التاريخ","الوصف","الفئة","النوع","المبلغ","تاريخ الاستحقاق"],
+           ["2026-11-27","راتب تجريبي","دخل","دخل",12000,""],["2026-11-28","مقاضي تجريبية","غذاء","مصروفات",1400,""],
+           ["2026-12-01","كهرباء تجريبية","فواتير","مصروفات",620,"2026-12-20"],["2026-12-03","اشتراك تجريبي","اشتراكات","دين",199,"2026-12-26"],
+           ["2026-12-27","راتب تجريبي","دخل","دخل",12000,""],["2026-12-28","مقاضي تجريبية","غذاء","مصروفات",1250,""]];
+      loadAnalysisRows(rows,kind==="shop"?"بيانات محل تجريبية موسومة":"بيانات عائلة تجريبية موسومة");
+    }
+    function clearAnalysis() {
+      analysisState={rows:null,headers:[],mapping:{},records:[],errors:[],source:""};
+      ["analysisMapping","analysisFilters"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+      document.getElementById("analysisKpis").innerHTML="";document.getElementById("analysisTopBox").innerHTML="";document.getElementById("analysisErrorsBox").innerHTML="";document.getElementById("analysisPreview").innerHTML="";
+      Object.values(analysisCharts).forEach(c=>c.destroy());analysisCharts={};setAnalysisStatus("مُسح التحليل من المتصفح.",null);renderWorkspacePanels();
+    }
+    function exportAnalysisExcel() {
+      if(!analysisState.records.length)return alert("استورد ملفًا أولًا.");
+      const records=currentAnalysisRecords();const a=FinanceAnalysis.analyze(records,{salaryDate:document.getElementById("nextSalaryDate")?.value});
+      const xml=FinanceAnalysis.spreadsheetXml([
+        {name:"ملخص",rows:[["البند","القيمة"],["المصدر",analysisState.source],["صفوف صالحة",a.count],["دخل/مبيعات",a.income],["مصروفات",a.expense],["ربح/فائض",a.profit],["ديون",a.debt]]},
+        {name:"البيانات",rows:[["التاريخ","الوصف","الفئة","المنتج","النوع","المبلغ","الاستحقاق"],...records.map(r=>[r.date,r.description,r.category,r.product,r.type,r.amount,r.dueDate||""])]},
+        {name:"الأخطاء",rows:[["الصف","السبب"],...analysisState.errors.map(e=>[e.row,e.reasons.join("، ")])]},
+        {name:"الشهور",rows:[["الشهر","دخل","مصروفات","ربح","ديون"],...a.months.map(m=>[m.month,m.income,m.expense,m.profit,m.debt])]}
+      ]);
+      const aEl=document.createElement("a");aEl.href=URL.createObjectURL(new Blob(["\ufeff"+xml],{type:"application/vnd.ms-excel;charset=utf-8"}));aEl.download="finance-analysis.xls";aEl.click();setTimeout(()=>URL.revokeObjectURL(aEl.href),4000);
     }
 
     function showView(viewId) {
