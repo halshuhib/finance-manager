@@ -1,4 +1,4 @@
-// v3.1.2: زر بودكاست «تك الخليج» أعلى مصروفات العائلة يشغّل داخل الصفحة.
+// v3.2.0: زر بودكاست «تك الخليج» أعلى مصروفات العائلة يشغّل داخل الصفحة.
 // جلب مركزي عند التحميل + fallback صوتي مضمّن + نقرة أولى فورية +
 // إيقاف/استئناف واضح + خطأ برسالة وإعادة فقط، بلا روابط خارجية ولا تشغيل تلقائي.
 // node tests/podcast-button-test.js
@@ -11,11 +11,11 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 const FALLBACK_AUDIO = "https://anchor.fm/s/11b918a18/podcast/play/131630959/https%3A%2F%2Fd3ctxlq1ktw2nl.cloudfront.net%2Fstaging%2F2026-11-17%2F04701453-fa16-4ddf-999b-43ed8a205d77.mp3";
 const FALLBACK_TITLE = "أخبار التكنولوجيا اليومية: رقائق ووكلاء ومنافسة";
 
-// الإصدار الظاهر v3.1.2 في كل مواضعه، ولا بقايا v3.1.1
+// الإصدار الظاهر v3.2.0 في كل مواضعه، ولا بقايا v3.1.1
 ok(!html.includes("v3.1.1"), "no v3.1.1 left");
-ok(html.includes("- v3.1.2</title>"), "title v3.1.2");
-ok(html.includes('const APP_VERSION = "v3.1.2"'), "APP_VERSION v3.1.2");
-ok((html.match(/v3\.1\.2/g) || []).length >= 6, "visible version bumped everywhere");
+ok(html.includes("- v3.2.0</title>"), "title v3.2.0");
+ok(html.includes('const APP_VERSION = "v3.2.0"'), "APP_VERSION v3.2.0");
+ok((html.match(/v3\.2\.0/g) || []).length >= 6, "visible version bumped everywhere");
 
 // الزر أعلى الصفحة قبل واجهة الدخول، ومشغل مضمّن جاهز بالحلقة المحفوظة
 ok(html.indexOf('id="takPodcastBar"') > -1, "podcast bar present");
@@ -259,5 +259,5 @@ function loadEnv(fetchImpl) {
   ok(env.els.takPodcastMsg.textContent.includes("تعذّر تشغيل الحلقة"), "audio error event message");
   ok(env.els.takPodcastRetry.hidden === false, "audio error event shows retry");
 
-  console.log("v3.1.2 podcast button OK (" + n + " checks)");
+  console.log("v3.2.0 podcast button OK (" + n + " checks)");
 })().catch(e => { console.error(e); process.exit(1); });

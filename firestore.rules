@@ -1,23 +1,50 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.email; }
+    function isAdmin() { return signedIn() && email() == 'halshuhiyb@gmail.com'; }
+    function isLegacyMember(data) {
+      return signedIn() && data.users is map && email() in data.users;
     }
-    function isAdmin() {
-      return signedIn() && request.auth.token.email == 'halshuhiyb@gmail.com';
+    function role(data) {
+      return signedIn() && data.members is map && email() in data.members
+        ? data.members[email()] : '';
     }
-    // عضو العائلة: بريده مفتاح في خريطة users داخل مستند الحالة
-    // (يضيفه المدير من لوحة المستخدمين قبل أول دخول للعضو)
-    function isMember(data) {
-      return signedIn() && data.users is map
-        && request.auth.token.email in data.users;
+    function isWorkspaceMember(data) { return role(data) in ['owner', 'employee', 'viewer']; }
+    function isWorkspaceWriter(data) { return role(data) in ['owner', 'employee']; }
+    function isWorkspaceOwner(data) { return role(data) == 'owner'; }
+
+    // Existing family data: unchanged path, admin/existing members only.
+    match /app_data/production_state {
+      allow read: if isAdmin() || isLegacyMember(resource.data);
+      allow create: if isAdmin();
+      allow update: if isAdmin() || isLegacyMember(resource.data);
+      allow delete: if false;
     }
 
-    match /app_data/production_state {
-      allow read: if isAdmin() || isMember(resource.data);
-      allow create: if isAdmin();
-      allow update: if isAdmin() || isMember(resource.data);
+    // One isolated document per family/shop. Document id is the owner's uid.
+    match /workspaces/{workspaceId} {
+      allow read: if isWorkspaceMember(resource.data);
+      allow create: if signedIn()
+        && workspaceId == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.mode in ['family', 'shop']
+        && request.resource.data.members[email()] == 'owner';
+      allow update: if isWorkspaceWriter(resource.data)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.mode == resource.data.mode
+        && (isWorkspaceOwner(resource.data) || request.resource.data.members == resource.data.members);
+      allow delete: if false;
+    }
+
+    // Invite index readable only by the invited email; created only by a workspace owner.
+    match /invites/{inviteEmail} {
+      allow read: if signedIn() && email() == inviteEmail;
+      allow create, update: if signedIn()
+        && request.resource.data.email == inviteEmail
+        && request.resource.data.role in ['employee', 'viewer']
+        && get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members[email()] == 'owner';
       allow delete: if false;
     }
 
