@@ -3,48 +3,79 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function email() { return request.auth.token.email; }
-    function isAdmin() { return signedIn() && email() == 'halshuhiyb@gmail.com'; }
-    function isLegacyMember(data) {
-      return signedIn() && data.users is map && email() in data.users;
-    }
+    function isPlatformOwner() { return signedIn() && email() == 'halshuhiyb@gmail.com'; }
     function role(data) {
       return signedIn() && data.members is map && email() in data.members
         ? data.members[email()] : '';
     }
-    function isWorkspaceMember(data) { return role(data) in ['owner', 'employee', 'viewer']; }
-    function isWorkspaceWriter(data) { return role(data) in ['owner', 'employee']; }
+    function isMember(data) { return role(data) in ['owner', 'employee', 'viewer']; }
+    function isWriter(data) { return role(data) in ['owner', 'employee']; }
     function isWorkspaceOwner(data) { return role(data) == 'owner'; }
 
-    // Existing family data: unchanged path, admin/existing members only.
-    match /app_data/production_state {
-      allow read: if isAdmin() || isLegacyMember(resource.data);
-      allow create: if isAdmin();
-      allow update: if isAdmin() || isLegacyMember(resource.data);
+    // أسعار الباقات: قراءة عامة للزائر، والكتابة لمالك المنصة فقط
+    match /platform/pricing {
+      allow read: if true;
+      allow write: if isPlatformOwner();
+    }
+
+    // الكوبونات: معرف المستند بصمة SHA-256 للكود، لا الكود نفسه.
+    // المشترك المسجل يقرأ مستندًا واحدًا ببصمته للتحقق، والقائمة والإدارة للمالك فقط.
+    match /coupons/{couponHash} {
+      allow get: if true; // التحقق ببصمة الكود قبل إنشاء الحساب، والقائمة للمالك فقط
+      allow list: if isPlatformOwner();
+      allow create, update, delete: if isPlatformOwner();
+    }
+
+    // الاشتراكات: كل مشترك يرى اشتراكه، ومالك المنصة يدير الاعتماد والإيرادات
+    match /subscriptions/{uid} {
+      allow read: if isPlatformOwner() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email == email()
+        && request.resource.data.mode in ['family', 'shop']
+        && request.resource.data.status in ['pending', 'active']
+        && (request.resource.data.status == 'pending' || request.resource.data.total == 0);
+      allow update: if isPlatformOwner()
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.total == resource.data.total
+            && request.resource.data.planId == resource.data.planId);
       allow delete: if false;
     }
 
-    // One isolated document per family/shop. Document id is the owner's uid.
+    // مساحة كل عائلة/محل معزولة لأعضائها فقط.
+    // مالك المنصة ليس عضوًا فيها فلا يقرأ بيانات المشتركين المالية.
     match /workspaces/{workspaceId} {
-      allow read: if isWorkspaceMember(resource.data);
+      allow read: if isMember(resource.data);
       allow create: if signedIn()
         && workspaceId == request.auth.uid
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.mode in ['family', 'shop']
         && request.resource.data.members[email()] == 'owner';
-      allow update: if isWorkspaceWriter(resource.data)
+      allow update: if isWriter(resource.data)
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.mode == resource.data.mode
         && (isWorkspaceOwner(resource.data) || request.resource.data.members == resource.data.members);
       allow delete: if false;
     }
 
-    // Invite index readable only by the invited email; created only by a workspace owner.
+    // الدعوات: يقرأها المدعو، وينشئها مالك المساحة فقط
     match /invites/{inviteEmail} {
       allow read: if signedIn() && email() == inviteEmail;
       allow create, update: if signedIn()
         && request.resource.data.email == inviteEmail
         && request.resource.data.role in ['employee', 'viewer']
         && get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members[email()] == 'owner';
+      allow delete: if false;
+    }
+
+    // بيانات النظام السابق محفوظة كما هي لمالكها وأعضائها، لا يستخدمها النظام الجديد ولا تُحذف
+    match /app_data/production_state {
+      allow read: if isPlatformOwner()
+        || (signedIn() && resource.data.users is map && email() in resource.data.users);
+      allow create: if isPlatformOwner();
+      allow update: if isPlatformOwner()
+        || (signedIn() && resource.data.users is map && email() in resource.data.users);
       allow delete: if false;
     }
 
