@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src https://anchor.fm https://*.cloudfront.net blob:; connect-src 'self' https://halshuhib.github.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>مصروفات العائلة والمحل — راتبك والتزاماتك وتذكيراتك في مكان واحد</title>
 <meta name="description" content="نظام عربي للعائلة والمحل الصغير: كم تبقى من راتبك، التزاماتك قبل الراتب القادم، تذكيرات الوثائق والفواتير، مبيعات ومصروفات وربح وديون ومخزون، وتحليل Excel داخل متصفحك.">
 <style>
@@ -67,7 +69,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 </div>
 
 <header class="top"><div class="wrap topbar">
-  <div class="logo">مصروفات <span>العائلة والمحل</span> <span class="badge">v4.1.0</span></div>
+  <div class="logo">مصروفات <span>العائلة والمحل</span> <span class="badge">v4.2.0</span></div>
   <nav class="main">
     <a href="#features">المزايا</a><a href="#free">خدمات مجانية</a><a href="#pricing">الباقات</a>
     <a href="#faq">أسئلة شائعة</a>
@@ -77,7 +79,8 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
     <button class="btn" data-go="subscribe">اشترك الآن</button>
   </div>
   <div id="userButtons" class="hidden">
-    <span id="userEmail" class="badge"></span>
+    <span id="userName" class="badge"></span>
+    <span id="userEmail" class="badge" dir="ltr"></span>
     <button class="btn secondary" id="logoutBtn">خروج</button>
   </div>
 </div></header>
@@ -154,6 +157,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
     <div class="grid">
       <div class="card"><h3>هل بياناتي آمنة؟</h3><p class="sub">مساحة كل عائلة أو محل معزولة لأعضائها فقط، ومالك المنصة نفسه لا يقرأ بياناتك المالية. تحليل Excel يتم داخل متصفحك ولا يُرفع الملف.</p></div>
       <div class="card"><h3>هل هو نظام فوترة ضريبية؟</h3><p class="sub">لا. تسجيل داخلي للمبيعات والمصروفات والربح، ومن يحتاج فاتورة ضريبية رسمية يستخدم نظامه المعتمد.</p></div>
+      <div class="card"><h3>ما سياسة الخصوصية وأقل بيانات؟</h3><p class="sub">نجمع اسم المستخدم والجوال والبريد لإنشاء المساحة والتواصل عن الاشتراك فقط. لا نطلب أرقام هوية أو إقامة أو جواز ولا صور وثائق ولا كلمات مرور بنكية. تحليل Excel داخل متصفحك، وبيانات مساحتك معزولة لأعضائها، ولك التصدير والأرشفة وطلب حذف الحساب.</p></div>
       <div class="card"><h3>كيف أدفع؟</h3><p class="sub">تحويل بنكي واعتماد مالك المنصة بعد الاستلام، دون بوابات دفع. الباقة المجانية تعمل فورًا، وكود الخصم إن وجد يُطبق بزر «تطبيق» قبل إتمام الاشتراك.</p></div>
     </div>
   </div></section>
@@ -179,15 +183,18 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 <main id="viewSubscribe" class="hidden"><div class="wrap" style="max-width:640px">
   <section>
     <h2>إنشاء اشتراك</h2>
-    <p class="sub">مساحتك تُنشأ فورًا للباقة المجانية. الباقة المدفوعة تُسجَّل طلبًا ويعتمدها مالك المنصة بعد التحويل وإعلان فتح الدفع.</p>
+    <p class="sub">اسم المستخدم ورقم الجوال والبريد الإلكتروني إلزامية. مساحتك المجانية تُنشأ فورًا وتدخلها مباشرة لعرض بياناتك وإدخالها وحفظها. الباقة المدفوعة تُسجَّل طلبًا ويعتمدها مالك المنصة بعد التحويل وإعلان فتح الدفع.</p>
     <div id="subMsg" class="msg"></div>
     <form id="subscribeForm">
-      <label for="subName">الاسم</label>
-      <input id="subName" required autocomplete="name">
-      <label for="subEmail">البريد الإلكتروني</label>
+      <label for="subName">اسم المستخدم *</label>
+      <input id="subName" required minlength="2" autocomplete="username" placeholder="مثال: حسين الشهيب">
+      <label for="subPhone">رقم الجوال *</label>
+      <input id="subPhone" type="tel" required autocomplete="tel" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx">
+      <p class="sub">رقم سعودي صحيح بصيغة 05xxxxxxxx أو +9665xxxxxxxx.</p>
+      <label for="subEmail">البريد الإلكتروني *</label>
       <input id="subEmail" type="email" required autocomplete="email" dir="ltr">
       <label for="subPassword">كلمة المرور</label>
-      <div class="passwrap"><input id="subPassword" type="password" required minlength="6" autocomplete="new-password" dir="ltr">
+      <div class="passwrap"><input id="subPassword" type="password" required minlength="8" autocomplete="new-password" dir="ltr">
       <button type="button" class="eye" data-eye="subPassword" aria-label="إظهار كلمة المرور">👁</button></div>
       <label for="subMode">نوع المساحة</label>
       <select id="subMode"><option value="family">عائلة</option><option value="shop">محل صغير</option></select>
@@ -202,6 +209,8 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
       </div>
       <p id="couponState" class="sub">بلا خصم</p>
       <div class="card" id="priceSummary"></div>
+      <label style="font-weight:600"><input id="subPrivacy" type="checkbox" required style="width:auto">
+      أوافق على سياسة الخصوصية وأقل بيانات: اسم المستخدم والجوال والبريد لإنشاء مساحتي والتواصل عن الاشتراك، ولا أُدخل أرقام وثائق أو صورها أو كلمات مرور بنكية. بياناتي معزولة لمساحتي، ومالك المنصة لا يقرأ بياناتي المالية، ولي التصدير والأرشفة وطلب حذف حسابي.</label>
       <p><button class="btn" type="submit" style="width:100%" id="subscribeSubmit">إنشاء الاشتراك</button></p>
       <p class="sub">لديك حساب؟ <a href="#" data-go="login">سجّل الدخول</a></p>
     </form>
@@ -211,6 +220,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 <main id="viewApp" class="hidden"><div class="wrap">
   <section>
     <h2 id="appTitle">مساحتي</h2>
+    <p id="appProfile" class="sub"></p>
     <div id="appMsg" class="msg"></div>
     <div class="tabs" id="appTabs"></div>
     <div id="appBody"></div>
@@ -242,7 +252,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 </div></div>
 
 <footer><div class="wrap">
-  مصروفات العائلة والمحل v4.1.0 — نظام عربي للعائلة والمحل الصغير.
+  مصروفات العائلة والمحل v4.2.0 — نظام عربي للعائلة والمحل الصغير.
   <br>تك الخليج يوميًا · halshuhiyb
 </div></footer>
 
