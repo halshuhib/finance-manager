@@ -64,7 +64,18 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 .modal.open{display:flex}.modal .box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;max-width:440px;width:100%}
 .theme-picker{display:flex;gap:6px;align-items:center;font-weight:700;color:var(--muted)}
 .theme-picker select{width:auto;padding:8px 10px;border-radius:999px;background:#ffffff}
-@media(max-width:640px){.bar-row{grid-template-columns:90px 1fr 70px}.theme-picker{order:3}}
+@media(max-width:640px){
+  .bar-row{grid-template-columns:90px 1fr 70px}
+  .wrap{padding:0 12px}
+  .topbar{justify-content:center;text-align:center;gap:8px;padding:10px 0}
+  .logo{font-size:17px;line-height:1.5;text-align:center;max-width:100%}
+  .logo .badge{font-size:11px;padding:1px 8px;vertical-align:middle}
+  nav.main{justify-content:center;gap:8px 12px;width:100%}
+  nav.main a{font-size:14px;white-space:nowrap}
+  .theme-picker{order:3;justify-content:center}
+  #authButtons,#userButtons{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:100%}
+  #authButtons .btn,#userButtons .btn{padding:8px 16px}
+}
 </style>
 </head>
 <body>
@@ -76,7 +87,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 </div>
 
 <header class="top"><div class="wrap topbar">
-  <div class="logo">مصروفات <span>العائلة والمحل</span> <span class="badge">v4.4.0</span></div>
+  <div class="logo">مصروفات <span>العائلة والمحل</span> <span class="badge">v4.4.1</span></div>
   <nav class="main">
     <a href="#features">المزايا</a><a href="#free">خدمات مجانية</a><a href="#pricing">الباقات</a>
     <a href="#faq">أسئلة شائعة</a>
@@ -271,7 +282,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);text-a
 </div></div>
 
 <footer><div class="wrap">
-  مصروفات العائلة والمحل v4.4.0 — نظام عربي للعائلة والمحل الصغير.
+  مصروفات العائلة والمحل v4.4.1 — نظام عربي للعائلة والمحل الصغير.
   <br>تك الخليج يوميًا · halshuhiyb
 </div></footer>
 
